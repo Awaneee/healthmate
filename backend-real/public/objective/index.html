@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Objective Monitoring · Clinician Monitor</title>
+    <link rel="stylesheet" href="/objective-assets/uPlot.min.css">
+    <link rel="stylesheet" href="/objective-assets/objective.css">
+    <script defer src="/objective-assets/uPlot.iife.min.js"></script>
+    <script defer src="/objective-assets/objective.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Objective monitoring</p>
+        <h1 id="dashboard-title">Clinician monitoring</h1>
+        <p id="dashboard-subtitle" class="subtitle">Live raw sensor streams and operational health</p>
+      </div>
+      <div class="headline-status" aria-label="Current monitoring state">
+        <span id="device-badge" class="badge neutral">Device unknown</span>
+        <span id="session-badge" class="badge neutral">No session</span>
+        <span id="storage-badge" class="badge neutral">Storage unknown</span>
+        <span id="live-badge" class="badge neutral">Live socket idle</span>
+      </div>
+    </header>
+
+    <main>
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+      <section class="panel mode-panel" aria-label="Monitoring mode">
+        <div class="mode-switch" role="group" aria-label="Choose live or historical review">
+          <button id="live-mode-button" class="mode-button active" type="button" aria-pressed="true">LIVE</button>
+          <button id="review-mode-button" class="mode-button" type="button" aria-pressed="false">REVIEW</button>
+        </div>
+
+        <div id="review-controls" class="review-controls" hidden>
+          <div class="review-session-browser">
+            <label class="review-session-field">
+              <span>Historical session</span>
+              <select id="review-session-select" disabled>
+                <option value="">No persisted sessions</option>
+              </select>
+            </label>
+            <p id="review-session-detail" class="session-identity mono" title="">No session selected</p>
+          </div>
+
+          <dl id="review-summary" class="review-summary" aria-label="Selected historical session summary">
+            <div><dt>Status</dt><dd id="summary-status">—</dd></div>
+            <div><dt>Device</dt><dd id="summary-device">—</dd></div>
+            <div><dt>Started</dt><dd id="summary-started">—</dd></div>
+            <div><dt>Completed</dt><dd id="summary-completed">—</dd></div>
+            <div><dt>Recorded duration</dt><dd id="summary-duration">—</dd></div>
+            <div><dt>Persisted packets</dt><dd id="summary-packets">—</dd></div>
+            <div><dt>Ingestion gaps</dt><dd id="summary-ingestion-gaps">—</dd></div>
+            <div><dt>Stored-history gaps</dt><dd id="summary-history-gaps">—</dd></div>
+            <div><dt>Truncated packets</dt><dd id="summary-truncated">—</dd></div>
+            <div><dt>Boots / epochs</dt><dd id="summary-boundaries">—</dd></div>
+          </dl>
+
+          <div class="replay-workbench">
+            <div class="replay-toolbar">
+              <div class="replay-actions">
+                <button id="replay-play-button" class="button primary" type="button" disabled>Play</button>
+                <button id="replay-restart-button" class="button secondary" type="button" disabled>Restart</button>
+                <label class="speed-field">
+                  <span>Speed</span>
+                  <select id="replay-speed" disabled>
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="2">2×</option>
+                    <option value="4">4×</option>
+                  </select>
+                </label>
+              </div>
+              <output id="replay-time" for="replay-seek" class="replay-time mono">T+00:00.000 / 00:00.000</output>
+            </div>
+
+            <div class="continuity-timeline" aria-label="Full-session replay timeline">
+              <div id="timeline-marker-rail" class="timeline-marker-rail" aria-label="Historical continuity markers">
+                <div id="timeline-progress" class="timeline-progress"></div>
+                <div id="timeline-inspection" class="timeline-inspection" hidden></div>
+              </div>
+              <input id="replay-seek" type="range" min="0" max="0" value="0" step="0.001" disabled aria-label="Seek through full historical session">
+            </div>
+
+            <div class="continuity-legend" aria-label="Continuity marker legend">
+              <span><b>I</b> Ingestion gap <em id="legend-ingestion-count">0</em></span>
+              <span><b>H</b> Stored-history gap <em id="legend-history-count">0</em></span>
+              <span><b>R</b> Device reboot <em id="legend-reboot-count">0</em></span>
+              <span><b>E</b> Time/backend epoch <em id="legend-epoch-count">0</em></span>
+            </div>
+          </div>
+
+          <div class="replay-feedback" aria-live="polite">
+            <span id="replay-status">Select a persisted session to review.</span>
+            <span id="replay-warning" class="replay-warning" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="overview-grid" aria-label="Monitoring controls and health">
+        <article class="panel control-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">Session control</p>
+              <h2>Current monitoring</h2>
+            </div>
+            <span id="session-state" class="state-value">Loading…</span>
+          </div>
+
+          <dl class="session-details">
+            <div><dt>Configured device</dt><dd id="configured-device">—</dd></div>
+            <div><dt>Session ID</dt><dd id="session-id" class="mono">—</dd></div>
+            <div><dt>Started</dt><dd id="session-created">—</dd></div>
+          </dl>
+
+          <div class="control-actions">
+            <button id="start-button" class="button primary" type="button" disabled>Start monitoring</button>
+            <button id="stop-button" class="button danger" type="button" disabled>Stop monitoring</button>
+          </div>
+          <p class="control-note">A disconnected device may hold a WAITING or DISCONNECTED session until it reconnects.</p>
+        </article>
+
+        <article class="panel health-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">Operations</p>
+              <h2>Stream health</h2>
+            </div>
+            <span id="packet-rate" class="rate-value">— packets/s</span>
+          </div>
+          <div class="health-grid">
+            <div class="health-group">
+              <h3>Ingestion</h3>
+              <dl>
+                <div><dt>Accepted</dt><dd id="accepted-packets">—</dd></div>
+                <div><dt>Latest sequence</dt><dd id="latest-sequence">—</dd></div>
+                <div><dt>Sequence gaps</dt><dd id="sequence-gaps">—</dd></div>
+                <div><dt>Invalid / duplicates</dt><dd id="invalid-duplicates">—</dd></div>
+                <div><dt>ACKs / reconnects</dt><dd id="acks-reconnects">—</dd></div>
+              </dl>
+            </div>
+            <div class="health-group">
+              <h3>Downstream</h3>
+              <dl>
+                <div><dt>Live clients / drops</dt><dd id="live-health">—</dd></div>
+                <div><dt>Storage queue</dt><dd id="storage-queue">—</dd></div>
+                <div><dt>Persisted packets</dt><dd id="persisted-packets">—</dd></div>
+                <div><dt>Storage errors / drops</dt><dd id="storage-errors">—</dd></div>
+                <div><dt>Epoch</dt><dd id="epoch-state">Waiting for data</dd></div>
+              </dl>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="signals-section" aria-labelledby="signals-heading">
+        <div class="section-heading-row">
+          <div>
+            <p id="signals-kicker" class="section-kicker">Live signals</p>
+            <h2 id="signals-heading">Five-sensor stream</h2>
+          </div>
+          <div class="signals-heading-tools">
+            <p id="signals-description">ESP-relative time · rolling windows · no filtering or interpretation</p>
+            <div id="review-focus-controls" class="focus-controls" role="group" aria-label="Focus historical signal" hidden>
+              <button type="button" class="active" data-focus="all" aria-pressed="true">All</button>
+              <button type="button" data-focus="ecg" aria-pressed="false">ECG</button>
+              <button type="button" data-focus="ppg" aria-pressed="false">PPG</button>
+              <button type="button" data-focus="gsr" aria-pressed="false">GSR</button>
+              <button type="button" data-focus="imu" aria-pressed="false">IMU</button>
+              <button type="button" data-focus="temperature" aria-pressed="false">Temperature</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="inspection-panel" class="inspection-panel" hidden aria-live="polite">
+          <div class="inspection-heading">
+            <span>Shared inspection</span>
+            <strong id="inspection-time" class="mono">Playback T+00:00.000</strong>
+            <small id="inspection-policy">Nearest sample at or before position · no interpolation</small>
+          </div>
+          <dl>
+            <div><dt>ECG</dt><dd id="inspection-ecg">—</dd></div>
+            <div><dt>PPG</dt><dd id="inspection-ppg">—</dd></div>
+            <div><dt>GSR</dt><dd id="inspection-gsr">—</dd></div>
+            <div><dt>IMU</dt><dd id="inspection-imu">—</dd></div>
+            <div><dt>Temperature</dt><dd id="inspection-temperature">—</dd></div>
+          </dl>
+        </div>
+
+        <div id="chart-grid" class="chart-grid" data-focus="all">
+          <article class="panel chart-panel wide" data-signal="ecg">
+            <div class="chart-heading">
+              <div><h3>ECG</h3><p id="ecg-context">Raw ADC · 10 second window</p></div>
+              <span id="ecg-lead-state" class="sensor-reading">Lead state —</span>
+            </div>
+            <div id="ecg-chart" class="chart" aria-label="Live raw ECG ADC chart"></div>
+          </article>
+
+          <article class="panel chart-panel wide" data-signal="ppg">
+            <div class="chart-heading">
+              <div><h3>PPG</h3><p id="ppg-context">Raw RED and IR · 10 second window</p></div>
+              <span id="ppg-reading" class="sensor-reading">RED — · IR —</span>
+            </div>
+            <div id="ppg-chart" class="chart" aria-label="Live raw PPG RED and IR chart"></div>
+          </article>
+
+          <article class="panel chart-panel" data-signal="gsr">
+            <div class="chart-heading">
+              <div><h3>GSR / EDA</h3><p id="gsr-context">Raw sensor trend · 30 second window</p></div>
+              <span id="gsr-reading" class="sensor-reading">Raw —</span>
+            </div>
+            <div id="gsr-chart" class="chart" aria-label="Live raw GSR sensor chart"></div>
+          </article>
+
+          <article class="panel chart-panel" data-signal="imu">
+            <div class="chart-heading">
+              <div><h3>IMU motion</h3><p id="imu-context">Acceleration magnitude · 10 second window</p></div>
+              <span id="imu-magnitude" class="sensor-reading">Magnitude — g</span>
+            </div>
+            <div id="imu-chart" class="chart" aria-label="Live acceleration magnitude chart"></div>
+            <p id="imu-reading" class="detail-reading mono">Accel — · Gyro —</p>
+          </article>
+
+          <article class="panel chart-panel" data-signal="temperature">
+            <div class="chart-heading">
+              <div><h3>Temperature</h3><p id="temperature-context">Display conversion · 60 second window</p></div>
+              <span id="temperature-reading" class="sensor-reading">— °C</span>
+            </div>
+            <div id="temperature-chart" class="chart" aria-label="Live temperature chart"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="history-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">Durable history</p>
+            <h2 id="history-heading">Recent sessions</h2>
+          </div>
+          <span id="history-updated" class="muted">Loading…</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Status</th><th>Session ID</th><th>Device</th><th>Created</th><th>Completed</th></tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="5" class="empty-state">Loading persistent sessions…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="history-note">Select REVIEW above to inspect persisted raw waveform history without affecting live monitoring.</p>
+      </section>
+    </main>
+  </body>
+</html>

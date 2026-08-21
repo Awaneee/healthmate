@@ -1,0 +1,39 @@
+import 'package:flutter/foundation.dart';
+import '../services/auth_service.dart';
+
+class AuthProvider extends ChangeNotifier {
+  final AuthService _authService;
+
+  AuthProvider(this._authService);
+
+  AuthUser? get currentUser => _authService.currentUser;
+  bool get isLoggedIn => _authService.currentUser != null;
+  bool get isDoctor => _authService.currentUser?.role == UserRole.doctor;
+  bool get isPatient => _authService.currentUser?.role == UserRole.patient;
+
+  bool _isLoading = false;
+  String? _error;
+
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  Future<bool> login(String email, String password) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    final user = await _authService.login(email, password);
+
+    _isLoading = false;
+    if (user == null) {
+      _error = 'Invalid email or password. Try patient@healthmate.demo / password';
+    }
+    notifyListeners();
+    return user != null;
+  }
+
+  Future<void> logout() async {
+    await _authService.logout();
+    notifyListeners();
+  }
+}
