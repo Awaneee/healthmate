@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/aud_provider.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -23,6 +24,13 @@ import '../../features/doctor_dashboard/doctor_shell.dart';
 import '../../features/doctor_dashboard/doctor_dashboard_screen.dart';
 import '../../features/doctor_dashboard/doctor_patient_detail_screen.dart';
 import '../../features/profile/doctor_profile_screen.dart';
+import '../../features/aud/aud_login_screen.dart';
+import '../../features/aud/patient/aud_home_screen.dart';
+import '../../features/aud/patient/aud_checkin_history_screen.dart';
+import '../../features/aud/patient/aud_checkin_detail_screen.dart';
+import '../../features/aud/patient/aud_monitoring_screen.dart';
+import '../../features/aud/patient/aud_support_screen.dart';
+import '../../features/aud/clinician/aud_clinician_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 final _patientShellKey = GlobalKey<NavigatorState>();
@@ -30,18 +38,26 @@ final _doctorShellKey = GlobalKey<NavigatorState>();
 
 GoRouter createRouter(BuildContext context) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
+  final audProvider = Provider.of<AudProvider>(context, listen: false);
 
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/splash',
     redirect: (context, state) {
       final loggedIn = authProvider.isLoggedIn;
-      final onSplash = state.uri.path == '/splash';
-      final onLogin = state.uri.path == '/login';
-      final onOnboarding = state.uri.path == '/onboarding';
+      final path = state.uri.path;
+      final onSplash = path == '/splash';
+      final onLogin = path == '/login';
+      final onOnboarding = path == '/onboarding';
 
       if (onSplash || onLogin || onOnboarding) return null;
-      if (!loggedIn) return '/login';
+      if (!loggedIn && !path.startsWith('/aud')) return '/login';
+
+      if ((path.startsWith('/aud/patient') || path.startsWith('/aud/clinician')) &&
+          audProvider.session == null) {
+        return '/aud';
+      }
+
       return null;
     },
     routes: [
@@ -98,6 +114,18 @@ GoRouter createRouter(BuildContext context) {
           ]),
         ],
       ),
+
+      // AUD routes
+      GoRoute(path: '/aud', builder: (_, _s) => const AudLoginScreen()),
+      GoRoute(path: '/aud/patient/home', builder: (_, _s) => const AudHomeScreen()),
+      GoRoute(path: '/aud/patient/checkin/history', builder: (_, _s) => const AudCheckInHistoryScreen()),
+      GoRoute(
+        path: '/aud/patient/checkin/:assessmentId',
+        builder: (_, state) => AudCheckInDetailScreen(assessmentId: state.pathParameters['assessmentId']!),
+      ),
+      GoRoute(path: '/aud/patient/monitoring', builder: (_, _s) => const AudMonitoringScreen()),
+      GoRoute(path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
+      GoRoute(path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),
 
       // Doctor shell
       StatefulShellRoute.indexedStack(

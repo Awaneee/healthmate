@@ -1,0 +1,128 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/aud_models.dart';
+
+// For physical device, change to your machine's local IP, e.g. 'http://192.168.1.x:3000'
+const String _audBase = 'http://10.0.2.2:3000';
+const String _cookieKey = 'aud_session_token';
+const String _cookieName = 'better-auth.session_token';
+
+class AudApiClient {
+  static final AudApiClient _instance = AudApiClient._internal();
+  factory AudApiClient() => _instance;
+  AudApiClient._internal();
+
+  SharedPreferences? _prefs;
+  String? _sessionToken;
+
+  Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    _sessionToken = _prefs?.getString(_cookieKey);
+  }
+
+  Future<void> _saveToken(String token) async {
+    _sessionToken = token;
+    await _prefs?.setString(_cookieKey, token);
+  }
+
+  Future<void> _clearToken() async {
+    _sessionToken = null;
+    await _prefs?.remove(_cookieKey);
+  }
+
+  Map<String, String> _headers({Map<String, String>? extra}) {
+    final h = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    if (_sessionToken != null && _sessionToken!.isNotEmpty) {
+      h['Cookie'] = '$_cookieName=$_sessionToken';
+    }
+    if (extra != null) h.addAll(extra);
+    return h;
+  }
+
+  void _handleSetCookie(http.Response response) {
+    final raw = response.headers['set-cookie'];
+    if (raw == null) return;
+    for (final part in raw.split(',')) {
+      final segment = part.trim().split(';').first.trim();
+      if (segment.startsWith('$_cookieName=')) {
+        final value = segment.substring('$_cookieName='.length);
+        if (value.isNotEmpty) {
+          _saveToken(value);
+          return;
+        }
+      }
+    }
+  }
+
+  Future<AudSession?> signIn(String email, String password) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$_audBase/api/auth/sign-in/email'),
+        headers: _headers(),
+        body: jsonEncode({'email': email, 'password': password}),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final sessionData = await getSession();
+      return sessionData;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> signOut() async {
+    try {
+      await http.post(
+        Uri.parse('$_audBase/api/auth/sign-out'),
+        headers: _headers(),
+      );
+    } catch (_) {}
+    await _clearToken();
+  }
+
+  Future<AudSession?> getSession() async {
+    final data = await get('/api/v1/auth/session');
+    if (data == null) return null;
+    final authenticated = data['authenticated'] as bool? ?? false;
+    if (!authenticated) return null;
+    try {
+      return AudSession.fromJson(data['session'] as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> get(String path) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$_audBase$path'),
+        headers: _headers(),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> post(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$_audBase$path'),
+        headers: _headers(),
+        body: jsonEncode(body),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      if (response.body.isEmpty) return {};
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+}

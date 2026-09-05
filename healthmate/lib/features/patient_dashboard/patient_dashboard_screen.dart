@@ -58,6 +58,8 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                           _buildCheckInCard(),
                           const SizedBox(height: 16),
                           _buildHealthSection(provider),
+                          const SizedBox(height: 16),
+                          _buildAudCard(),
                           const SizedBox(height: 100),
                         ]),
                       ),
@@ -296,6 +298,30 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           _sensorStat(Icons.thermostat_rounded, '${sensor?.temperature.toStringAsFixed(1) ?? "36.7"}°C', 'Temp', Colors.orange),
           _sensorStat(Icons.directions_walk_rounded, sensor?.activityLevel ?? 'Moderate', 'Activity', AppTheme.success),
         ]),
+      ]),
+    );
+  }
+
+  Widget _buildAudCard() {
+    return AppCard(
+      onTap: () => context.go('/aud'),
+      padding: const EdgeInsets.all(20),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF7B1FA2).withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(Icons.local_hospital_rounded, color: Color(0xFF7B1FA2), size: 22),
+        ),
+        const SizedBox(width: 14),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('AUD Monitoring', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+          SizedBox(height: 4),
+          Text('Weekly check-ins & recovery tracking', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+        ])),
+        const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.textSecondary),
       ]),
     );
   }

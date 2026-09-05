@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../providers/aud_provider.dart';
+import '../../../shared/widgets/app_card.dart';
+
+class AudHomeScreen extends StatefulWidget {
+  const AudHomeScreen({super.key});
+
+  @override
+  State<AudHomeScreen> createState() => _AudHomeScreenState();
+}
+
+class _AudHomeScreenState extends State<AudHomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AudProvider>().loadHome();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AudProvider>();
+    return Scaffold(
+      backgroundColor: AppTheme.surface,
+      appBar: AppBar(
+        title: const Text('Home'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: () async {
+              await context.read<AudProvider>().signOut();
+              if (context.mounted) context.go('/aud');
+            },
+          ),
+        ],
+      ),
+      body: _buildBody(provider),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.go('/aud/patient/checkin/history'),
+        backgroundColor: AppTheme.primary,
+        icon: const Icon(Icons.assignment_rounded, color: Colors.white),
+        label: const Text('Check-in History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+
+  Widget _buildBody(AudProvider provider) {
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (provider.error != null && provider.homeData == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: AppTheme.error, size: 48),
+              const SizedBox(height: 12),
+              Text(provider.error!, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.textSecondary)),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () => context.read<AudProvider>().loadHome(),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final data = provider.homeData;
+    if (data == null) {
+      return const Center(child: Text('No data available'));
+    }
+    return RefreshIndicator(
+      onRefresh: () => context.read<AudProvider>().loadHome(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+        children: [
+          _buildGreeting(data.patientName),
+          const SizedBox(height: 20),
+          _buildPrimaryAction(data),
+          const SizedBox(height: 16),
+          _buildCheckInCard(data),
+          const SizedBox(height: 16),
+          _buildEngagementCard(data),
+          const SizedBox(height: 16),
+          _buildQuickLinks(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGreeting(String name) {
+    final first = name.split(' ').first;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+        'Hello, $first',
+        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+      ),
+      const SizedBox(height: 4),
+      const Text('Here\'s your recovery overview.', style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+    ]);
+  }
+
+  Widget _buildPrimaryAction(dynamic data) {
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.flash_on_rounded, color: AppTheme.primary, size: 20),
+          ),
+          const SizedBox(width: 10),
+          const Text('Primary Action', style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+        ]),
+        const SizedBox(height: 14),
+        Text(data.primaryActionLabel, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+        if (data.primaryActionSupportingText != null) ...[
+          const SizedBox(height: 6),
+          Text(data.primaryActionSupportingText!, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+        ],
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => context.go('/aud/patient/checkin/history'),
+            child: Text(data.primaryActionLabel),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _buildCheckInCard(dynamic data) {
+    final available = data.checkInAvailable as bool;
+    final status = data.checkInCompletionStatus as String?;
+    final period = data.checkInPeriod;
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: (available ? AppTheme.success : AppTheme.warning).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              available ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
+              color: available ? AppTheme.success : AppTheme.warning,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Text('Weekly Check-in', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+          const Spacer(),
+          if (status != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: _statusColor(status).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _statusColor(status))),
+            ),
+        ]),
+        if (period != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Period: ${_formatDate(period.displayRecallStartDate ?? period.periodStartAt)} – ${_formatDate(period.displayRecallEndDate ?? period.periodEndAt)}',
+            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+          ),
+          if (period.effectiveDueAt != null) ...[
+            const SizedBox(height: 4),
+            Text('Due: ${_formatDate(period.effectiveDueAt!)}', style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+          ],
+        ],
+        if (available) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => context.go('/aud/patient/checkin/history'),
+              child: const Text('View Check-in'),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _buildEngagementCard(dynamic data) {
+    final state = data.engagementState as String;
+    final overdue = data.overdueDays as int?;
+    final isDisengaged = state.toLowerCase().contains('disengage');
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: (isDisengaged ? AppTheme.error : AppTheme.success).withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            isDisengaged ? Icons.warning_amber_rounded : Icons.thumb_up_rounded,
+            color: isDisengaged ? AppTheme.error : AppTheme.success,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Engagement', style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+          const SizedBox(height: 2),
+          Text(state, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: isDisengaged ? AppTheme.error : AppTheme.success)),
+          if (overdue != null && overdue > 0) ...[
+            const SizedBox(height: 2),
+            Text('$overdue day${overdue == 1 ? '' : 's'} overdue', style: const TextStyle(fontSize: 12, color: AppTheme.error)),
+          ],
+        ])),
+      ]),
+    );
+  }
+
+  Widget _buildQuickLinks() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Quick Access', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: _quickLink(Icons.monitor_heart_outlined, 'Monitoring', AppTheme.secondary, () => context.go('/aud/patient/monitoring'))),
+        const SizedBox(width: 12),
+        Expanded(child: _quickLink(Icons.support_agent_rounded, 'Support', AppTheme.accent, () => context.go('/aud/patient/support'))),
+      ]),
+    ]);
+  }
+
+  Widget _quickLink(IconData icon, String label, Color color, VoidCallback onTap) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+      ]),
+    );
+  }
+
+  Color _statusColor(String status) {
+    final s = status.toLowerCase();
+    if (s.contains('complete') || s.contains('submitted')) return AppTheme.success;
+    if (s.contains('draft') || s.contains('partial')) return AppTheme.warning;
+    if (s.contains('miss') || s.contains('overdue')) return AppTheme.error;
+    return AppTheme.primary;
+  }
+
+  String _formatDate(String iso) {
+    try {
+      final dt = DateTime.parse(iso);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
+    } catch (_) {
+      return iso;
+    }
+  }
+}

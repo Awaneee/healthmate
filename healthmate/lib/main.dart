@@ -6,19 +6,26 @@ import 'providers/auth_provider.dart';
 import 'providers/patient_provider.dart';
 import 'providers/doctor_provider.dart';
 import 'providers/chatbot_provider.dart';
+import 'providers/aud_provider.dart';
 import 'services/auth_service.dart';
 import 'services/chatbot_service.dart';
+import 'services/aud_api_client.dart';
 import 'repositories/mock/mock_patient_repository.dart';
 import 'repositories/mock/mock_sensor_repository.dart';
 import 'repositories/objective_repository.dart';
 import 'providers/objective_provider.dart';
 
-void main() {
-  runApp(const HealthMateApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final audClient = AudApiClient();
+  await audClient.init();
+  runApp(HealthMateApp(audClient: audClient));
 }
 
 class HealthMateApp extends StatelessWidget {
-  const HealthMateApp({super.key});
+  final AudApiClient audClient;
+
+  const HealthMateApp({super.key, required this.audClient});
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +42,8 @@ class HealthMateApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ObjectiveProvider(ObjectiveRepository()),
         ),
+        Provider<AudApiClient>.value(value: audClient),
+        ChangeNotifierProvider(create: (_) => AudProvider(audClient)),
       ],
       child: Builder(
         builder: (context) {

@@ -6,11 +6,13 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:healthmate/services/aud_api_client.dart';
 import 'package:healthmate/main.dart';
 
 void main() {
   testWidgets('App smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const HealthMateApp());
+    final client = AudApiClient();
+    await tester.pumpWidget(HealthMateApp(audClient: client));
     await tester.pump();
     expect(find.byType(HealthMateApp), findsOneWidget);
   });
