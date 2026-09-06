@@ -146,9 +146,15 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
   }
 
   Widget _buildCheckInCard(dynamic data) {
-    final available = data.checkInAvailable as bool;
+    final actionKind = data.primaryActionKind as String;
+    final actionLabel = data.primaryActionLabel as String;
+    final actionSupporting = data.primaryActionSupportingText as String?;
     final status = data.checkInCompletionStatus as String?;
     final period = data.checkInPeriod;
+
+    final isSetup = actionKind == 'SETUP';
+    final canCheckIn = actionKind == 'CHECK_IN' || actionKind == 'LATE_CHECK_IN';
+
     return AppCard(
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -156,18 +162,20 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: (available ? AppTheme.success : AppTheme.warning).withValues(alpha: 0.1),
+              color: (canCheckIn ? AppTheme.success : isSetup ? AppTheme.primary : AppTheme.warning).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
-              available ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
-              color: available ? AppTheme.success : AppTheme.warning,
+              isSetup ? Icons.settings_rounded : canCheckIn ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
+              color: canCheckIn ? AppTheme.success : isSetup ? AppTheme.primary : AppTheme.warning,
               size: 20,
             ),
           ),
           const SizedBox(width: 10),
-          const Text('Weekly Check-in', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
-          const Spacer(),
+          Expanded(child: Text(
+            isSetup ? 'Setup Required' : 'Weekly Check-in',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+          )),
           if (status != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -178,6 +186,10 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
               child: Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _statusColor(status))),
             ),
         ]),
+        if (actionSupporting != null) ...[
+          const SizedBox(height: 8),
+          Text(actionSupporting, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+        ],
         if (period != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -193,11 +205,14 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: _startingCheckIn ? null : _startCheckIn,
+            onPressed: _startingCheckIn ? null : (canCheckIn ? _startCheckIn : null),
+            style: canCheckIn ? null : ElevatedButton.styleFrom(
+              backgroundColor: isSetup ? AppTheme.primary : Colors.grey.shade400,
+            ),
             icon: _startingCheckIn
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.play_arrow_rounded),
-            label: Text(_startingCheckIn ? 'Starting...' : 'Start Check-in'),
+                : Icon(isSetup ? Icons.settings_rounded : Icons.play_arrow_rounded),
+            label: Text(_startingCheckIn ? 'Starting...' : actionLabel.isNotEmpty ? actionLabel : 'Start Check-in'),
           ),
         ),
       ]),
