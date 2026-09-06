@@ -124,6 +124,8 @@ GoRouter createRouter(BuildContext context) {
       ),
 
       // AUD patient shell (bottom nav)
+      // Tabs: Home | Check-ins | Chat | Progress | Profile
+      // Drawer: AUD Monitoring, Safety, Schedule, Support Resources, Live Sensors
       StatefulShellRoute.indexedStack(
         parentNavigatorKey: _rootKey,
         builder: (context, state, shell) => AudPatientShell(shell: shell, selectedIndex: shell.currentIndex),
@@ -137,11 +139,12 @@ GoRouter createRouter(BuildContext context) {
               builder: (_, _s) => const AudCheckInHistoryScreen(),
             ),
           ]),
+          // Chat tab — SmartChatbotService (LangGraph → mock fallback)
           StatefulShellBranch(routes: [
-            GoRoute(path: '/aud/patient/progress', builder: (_, _s) => const AudProgressScreen()),
+            GoRoute(path: '/aud/patient/chat', builder: (_, _s) => const ChatbotScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
+            GoRoute(path: '/aud/patient/progress', builder: (_, _s) => const AudProgressScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/aud/patient/profile', builder: (_, _s) => const AudProfileScreen()),
@@ -166,6 +169,7 @@ GoRouter createRouter(BuildContext context) {
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/monitoring', builder: (_, _s) => const AudMonitoringScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/safety', builder: (_, _s) => const AudSafetyScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/schedule', builder: (_, _s) => const AudScheduleScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
 
       // AUD clinician
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),
