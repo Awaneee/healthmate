@@ -1,13 +1,14 @@
-import '../core/constants/app_constants.dart';
+import 'aud_api_client.dart';
 
-enum UserRole { patient, doctor }
+enum UserRole { patient, doctor, clinician, admin }
 
 class AuthUser {
   final String id;
   final String email;
+  final String name;
   final UserRole role;
 
-  const AuthUser({required this.id, required this.email, required this.role});
+  const AuthUser({required this.id, required this.email, required this.name, required this.role});
 }
 
 abstract class AuthService {
@@ -16,29 +17,43 @@ abstract class AuthService {
   AuthUser? get currentUser;
 }
 
-class MockAuthService implements AuthService {
+class BetterAuthService implements AuthService {
+  final AudApiClient _client;
   AuthUser? _currentUser;
+
+  BetterAuthService(this._client);
 
   @override
   AuthUser? get currentUser => _currentUser;
 
   @override
   Future<AuthUser?> login(String email, String password) async {
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (password != demoPassword) return null;
-    if (email == demoPatientEmail) {
-      _currentUser = const AuthUser(id: 'p001', email: demoPatientEmail, role: UserRole.patient);
-      return _currentUser;
+    final session = await _client.signIn(email, password);
+    if (session == null) return null;
+
+    final workspace = session.roles.isNotEmpty ? session.roles.first.workspace : '';
+    UserRole role;
+    switch (workspace.toUpperCase()) {
+      case 'CLINICIAN':
+        role = UserRole.clinician;
+      case 'ADMIN':
+        role = UserRole.admin;
+      default:
+        role = UserRole.patient;
     }
-    if (email == demoDoctorEmail) {
-      _currentUser = const AuthUser(id: 'd001', email: demoDoctorEmail, role: UserRole.doctor);
-      return _currentUser;
-    }
-    return null;
+
+    _currentUser = AuthUser(
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+      role: role,
+    );
+    return _currentUser;
   }
 
   @override
   Future<void> logout() async {
+    await _client.signOut();
     _currentUser = null;
   }
 }

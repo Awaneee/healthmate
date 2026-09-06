@@ -7,7 +7,7 @@ import 'providers/patient_provider.dart';
 import 'providers/doctor_provider.dart';
 import 'providers/chatbot_provider.dart';
 import 'providers/aud_provider.dart';
-import 'services/auth_service.dart';
+import 'services/auth_service.dart' show BetterAuthService;
 import 'services/chatbot_service.dart';
 import 'services/aud_api_client.dart';
 import 'repositories/mock/mock_patient_repository.dart';
@@ -34,7 +34,7 @@ class HealthMateApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider(MockAuthService())),
+        ChangeNotifierProvider(create: (_) => AuthProvider(BetterAuthService(audClient))),
         ChangeNotifierProvider(create: (_) => PatientProvider(mockPatientRepo)),
         ChangeNotifierProvider(create: (_) => DoctorProvider(mockPatientRepo, mockDoctorRepo)),
         ChangeNotifierProvider(create: (_) => ChatbotProvider(DadChatbotService())),

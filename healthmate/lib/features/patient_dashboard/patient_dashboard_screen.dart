@@ -304,7 +304,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
   Widget _buildAudCard() {
     return AppCard(
-      onTap: () => context.go('/aud'),
+      onTap: () => context.go('/aud/patient/home'),
       padding: const EdgeInsets.all(20),
       child: Row(children: [
         Container(

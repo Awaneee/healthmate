@@ -34,6 +34,12 @@ class AudProvider extends ChangeNotifier {
   }
 
 
+  Future<void> loadSessionFromClient() async {
+    final s = await _client.getSession();
+    session = s;
+    notifyListeners();
+  }
+
   Future<bool> signIn(String email, String password) async {
     _setLoading(true);
     error = null;

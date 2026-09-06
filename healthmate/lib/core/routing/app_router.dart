@@ -24,7 +24,6 @@ import '../../features/doctor_dashboard/doctor_shell.dart';
 import '../../features/doctor_dashboard/doctor_dashboard_screen.dart';
 import '../../features/doctor_dashboard/doctor_patient_detail_screen.dart';
 import '../../features/profile/doctor_profile_screen.dart';
-import '../../features/aud/aud_login_screen.dart';
 import '../../features/aud/patient/aud_patient_shell.dart';
 import '../../features/aud/patient/aud_home_screen.dart';
 import '../../features/aud/patient/aud_checkin_history_screen.dart';
@@ -57,11 +56,11 @@ GoRouter createRouter(BuildContext context) {
       final onOnboarding = path == '/onboarding';
 
       if (onSplash || onLogin || onOnboarding) return null;
-      if (!loggedIn && !path.startsWith('/aud')) return '/login';
+      if (!loggedIn) return '/login';
 
       if ((path.startsWith('/aud/patient') || path.startsWith('/aud/clinician')) &&
           audProvider.session == null) {
-        return '/aud';
+        return '/login';
       }
 
       return null;
@@ -120,9 +119,6 @@ GoRouter createRouter(BuildContext context) {
           ]),
         ],
       ),
-
-      // AUD login
-      GoRoute(path: '/aud', builder: (_, _s) => const AudLoginScreen()),
 
       // AUD patient shell (bottom nav)
       StatefulShellRoute.indexedStack(

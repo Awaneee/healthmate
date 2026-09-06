@@ -3,8 +3,9 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/aud_models.dart';
 
-// For physical device, change to your machine's local IP, e.g. 'http://192.168.1.x:3000'
-const String _audBase = 'http://10.0.2.2:3000';
+// Android emulator: http://10.0.2.2:3000
+// Windows desktop / web / physical device on same network: http://localhost:3000
+const String _audBase = 'http://localhost:3000';
 const String _cookieKey = 'aud_session_token';
 const String _cookieName = 'better-auth.session_token';
 

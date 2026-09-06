@@ -17,9 +17,15 @@ const String langGraphAssistantId = 'retrieval_graph';
 const String appName = 'HealthMate';
 const String appTagline = 'Your health. Your recovery. Your support.';
 
-const String demoPatientEmail = 'patient@healthmate.demo';
-const String demoDoctorEmail = 'doctor@healthmate.demo';
-const String demoPassword = 'password';
+const String demoPatientEmail = 'patient.demo@example.test';
+const String demoPatientPassword = 'DemoPatient!2026';
+const String demoClinicianEmail = 'clinician.demo@example.test';
+const String demoClinicianPassword = 'DemoClinician!2026';
+const String demoAdminEmail = 'admin.demo@example.test';
+const String demoAdminPassword = 'DemoAdmin!2026';
+// Legacy aliases kept for existing code that references them
+const String demoDoctorEmail = demoClinicianEmail;
+const String demoPassword = demoPatientPassword;
 
 const String emergencyDisclaimer =
     'If you are in immediate danger, please call emergency services or go to your nearest emergency room.';

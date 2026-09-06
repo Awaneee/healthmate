@@ -8,8 +8,11 @@ class AuthProvider extends ChangeNotifier {
 
   AuthUser? get currentUser => _authService.currentUser;
   bool get isLoggedIn => _authService.currentUser != null;
-  bool get isDoctor => _authService.currentUser?.role == UserRole.doctor;
+  bool get isDoctor => _authService.currentUser?.role == UserRole.clinician ||
+      _authService.currentUser?.role == UserRole.doctor;
   bool get isPatient => _authService.currentUser?.role == UserRole.patient;
+  bool get isClinician => _authService.currentUser?.role == UserRole.clinician;
+  bool get isAdmin => _authService.currentUser?.role == UserRole.admin;
 
   bool _isLoading = false;
   String? _error;
@@ -26,7 +29,7 @@ class AuthProvider extends ChangeNotifier {
 
     _isLoading = false;
     if (user == null) {
-      _error = 'Invalid email or password. Try patient@healthmate.demo / password';
+      _error = 'Invalid email or password.';
     }
     notifyListeners();
     return user != null;

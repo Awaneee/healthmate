@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/aud_provider.dart';
 import '../../services/auth_service.dart';
 import '../../shared/widgets/demo_badge.dart';
 
@@ -19,7 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscurePass = true;
-  UserRole _selectedRole = UserRole.patient;
+  int _demoRoleIndex = 0; // 0=patient, 1=clinician, 2=admin
 
   @override
   void dispose() {
@@ -28,18 +29,33 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  static const _demoCreds = [
+    (email: demoPatientEmail, password: demoPatientPassword, label: 'Patient'),
+    (email: demoClinicianEmail, password: demoClinicianPassword, label: 'Clinician'),
+    (email: demoAdminEmail, password: demoAdminPassword, label: 'Admin'),
+  ];
+
   void _fillDemo() {
-    _emailCtrl.text = _selectedRole == UserRole.patient ? demoPatientEmail : demoDoctorEmail;
-    _passCtrl.text = demoPassword;
+    final cred = _demoCreds[_demoRoleIndex];
+    _emailCtrl.text = cred.email;
+    _passCtrl.text = cred.password;
   }
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
+    final audProvider = context.read<AudProvider>();
     final ok = await auth.login(_emailCtrl.text.trim(), _passCtrl.text);
     if (!mounted) return;
     if (ok) {
-      context.go(auth.isDoctor ? '/doctor/home' : '/patient/home');
+      // Sync AudProvider session from the same cookie already set by AudApiClient
+      await audProvider.loadSessionFromClient();
+      if (!mounted) return;
+      if (auth.isClinician || auth.isAdmin) {
+        context.go('/aud/clinician');
+      } else {
+        context.go('/aud/patient/home');
+      }
     }
   }
 
@@ -89,46 +105,30 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text('Sign in to continue your journey', style: TextStyle(fontSize: 15, color: AppTheme.textSecondary)),
                   const SizedBox(height: 32),
 
-                  // Role selection
-                  const Text('I am a', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(child: _RoleButton(
-                      label: 'Patient',
-                      icon: Icons.person_rounded,
-                      selected: _selectedRole == UserRole.patient,
-                      onTap: () => setState(() { _selectedRole = UserRole.patient; _emailCtrl.clear(); _passCtrl.clear(); }),
-                    )),
-                    const SizedBox(width: 12),
-                    Expanded(child: _RoleButton(
-                      label: 'Doctor',
-                      icon: Icons.medical_services_rounded,
-                      selected: _selectedRole == UserRole.doctor,
-                      onTap: () => setState(() { _selectedRole = UserRole.doctor; _emailCtrl.clear(); _passCtrl.clear(); }),
-                    )),
-                  ]),
-                  const SizedBox(height: 28),
-
-                  // Demo fill
-                  InkWell(
-                    onTap: _fillDemo,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.orange.shade200),
-                      ),
-                      child: Row(children: [
+                  // Demo quick-fill
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.orange.shade200),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
                         Icon(Icons.auto_fix_high_rounded, size: 16, color: Colors.orange.shade700),
                         const SizedBox(width: 8),
-                        Text(
-                          'Tap to fill demo ${_selectedRole == UserRole.patient ? 'patient' : 'doctor'} credentials',
-                          style: TextStyle(fontSize: 13, color: Colors.orange.shade800, fontWeight: FontWeight.w500),
-                        ),
+                        Text('Demo accounts', style: TextStyle(fontSize: 13, color: Colors.orange.shade800, fontWeight: FontWeight.w600)),
                       ]),
-                    ),
+                      const SizedBox(height: 8),
+                      Row(children: List.generate(_demoCreds.length, (i) => Padding(
+                        padding: EdgeInsets.only(right: i < _demoCreds.length - 1 ? 8 : 0),
+                        child: ChoiceChip(
+                          label: Text(_demoCreds[i].label, style: const TextStyle(fontSize: 12)),
+                          selected: _demoRoleIndex == i,
+                          onSelected: (_) => setState(() { _demoRoleIndex = i; _fillDemo(); }),
+                        ),
+                      ))),
+                    ]),
                   ),
                   const SizedBox(height: 20),
 
@@ -196,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 40),
                   Center(
                     child: Text(
-                      'Demo: patient@healthmate.demo / password\nDoctor: doctor@healthmate.demo / password',
+                      'Same account works on web and mobile',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: AppTheme.textSecondary.withValues(alpha: 0.7)),
                     ),
@@ -211,37 +211,3 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _RoleButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _RoleButton({required this.label, required this.icon, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: selected ? AppTheme.primary : AppTheme.cardBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? AppTheme.primary : AppTheme.divider, width: selected ? 2 : 1),
-        ),
-        child: Column(children: [
-          Icon(icon, color: selected ? Colors.white : AppTheme.textSecondary, size: 26),
-          const SizedBox(height: 6),
-          Text(label, style: TextStyle(
-            color: selected ? Colors.white : AppTheme.textSecondary,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          )),
-        ]),
-      ),
-    );
-  }
-}
