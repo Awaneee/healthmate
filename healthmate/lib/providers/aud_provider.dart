@@ -74,6 +74,10 @@ class AudProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> selfProvision() async {
+    await _client.selfProvision();
+  }
+
   Future<void> loadHome() async {
     _setLoading(true);
     error = null;

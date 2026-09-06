@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (auth.isClinician || auth.isAdmin) {
         context.go('/aud/clinician');
       } else {
+        // Ensure backend account exists (idempotent — safe for already-provisioned users)
+        unawaited(audProvider.selfProvision());
         context.go('/patient/home');
       }
     }

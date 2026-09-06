@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/aud_provider.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -42,11 +44,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   double _stressLevel = 5;
   double _sleepQuality = 6;
 
-  void _next() {
+  Future<void> _next() async {
     if (_currentStep < _totalSteps - 1) {
       setState(() => _currentStep++);
       _pageController.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
     } else {
+      // Provision backend account before entering the app
+      await context.read<AudProvider>().selfProvision();
+      if (!mounted) return;
       context.go('/patient/home');
     }
   }
