@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/objective_provider.dart';
 import '../../providers/patient_provider.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/demo_badge.dart';
@@ -103,7 +104,11 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           const SizedBox(width: 12),
           _headerStat('Craving', '${provider.patient?.recoveryProfile.cravingIntensity ?? 0}/10', Icons.trending_down_rounded, Colors.greenAccent),
           const SizedBox(width: 12),
-          _headerStat('Mood', '${provider.patient?.recoveryProfile.moodLevel ?? 0}/10', Icons.sentiment_satisfied_rounded, Colors.lightBlueAccent),
+          Builder(builder: (ctx) {
+            final obj = ctx.watch<ObjectiveProvider>();
+            final connected = obj.status?.deviceConnected == true;
+            return _headerStat('Sensor', connected ? 'Live' : 'Off', Icons.sensors_rounded, connected ? Colors.greenAccent : Colors.white54);
+          }),
         ]),
       ]),
     );
@@ -267,7 +272,13 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   }
 
   Widget _sensorsCard(PatientProvider provider) {
-    final sensor = provider.latestSensor;
+    final obj = context.watch<ObjectiveProvider>();
+    final connected = obj.status?.deviceConnected == true;
+    final hasTemp = obj.tempPoints.isNotEmpty;
+    final tempC = hasTemp ? obj.tempPoints.last.value.toStringAsFixed(1) : '—';
+    final hasPpg = obj.ppgRedPoints.isNotEmpty;
+    final hasImu = obj.imuPoints.isNotEmpty;
+
     return AppCard(
       onTap: () => context.go('/patient/health/sensors'),
       padding: const EdgeInsets.all(16),
@@ -283,21 +294,45 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: AppTheme.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(
+              color: (connected ? AppTheme.success : AppTheme.textSecondary).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: Row(children: [
-              Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppTheme.success, shape: BoxShape.circle)),
+              Container(
+                width: 6, height: 6,
+                decoration: BoxDecoration(
+                  color: connected ? AppTheme.success : AppTheme.textSecondary,
+                  shape: BoxShape.circle,
+                ),
+              ),
               const SizedBox(width: 4),
-              const Text('Connected', style: TextStyle(fontSize: 11, color: AppTheme.success, fontWeight: FontWeight.w600)),
+              Text(
+                connected ? 'Connected' : 'Not connected',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: connected ? AppTheme.success : AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ]),
           ),
         ]),
         const SizedBox(height: 14),
-        Row(children: [
-          _sensorStat(Icons.favorite_rounded, '${sensor?.heartRate.round() ?? 74} BPM', 'Heart Rate', Colors.red),
-          _sensorStat(Icons.water_drop_rounded, '${sensor?.spO2.round() ?? 98}%', 'SpO2', Colors.blue),
-          _sensorStat(Icons.thermostat_rounded, '${sensor?.temperature.toStringAsFixed(1) ?? "36.7"}°C', 'Temp', Colors.orange),
-          _sensorStat(Icons.directions_walk_rounded, sensor?.activityLevel ?? 'Moderate', 'Activity', AppTheme.success),
-        ]),
+        connected
+            ? Row(children: [
+                _sensorStat(Icons.favorite_rounded, hasPpg ? 'Live' : '—', 'Heart Rate', Colors.red),
+                _sensorStat(Icons.water_drop_rounded, hasPpg ? 'Live' : '—', 'SpO2', Colors.blue),
+                _sensorStat(Icons.thermostat_rounded, hasTemp ? '$tempC°C' : '—', 'Temp', Colors.orange),
+                _sensorStat(Icons.directions_walk_rounded, hasImu ? 'Live' : '—', 'Activity', AppTheme.success),
+              ])
+            : const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Connect your ESP32 device to view live sensor data.',
+                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                ),
+              ),
       ]),
     );
   }

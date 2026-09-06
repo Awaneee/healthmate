@@ -268,3 +268,41 @@ class MockChatbotService implements ChatbotService {
     return emergencyKeywords.any((k) => text.contains(k));
   }
 }
+
+// ---------------------------------------------------------------------------
+// Smart implementation — tries LangGraph, falls back to mock on failure
+// ---------------------------------------------------------------------------
+
+class SmartChatbotService implements ChatbotService {
+  final DadChatbotService _real = DadChatbotService();
+  final MockChatbotService _mock = MockChatbotService();
+
+  @override
+  List<String> get initialQuickReplies => _real.initialQuickReplies;
+
+  @override
+  ChatMessage get welcomeMessage => _real.welcomeMessage;
+
+  @override
+  Future<ChatMessage> sendMessage(
+    String message, {
+    Map<String, dynamic>? checkInResponse,
+    String? clientMetaSource,
+  }) async {
+    final response = await _real.sendMessage(
+      message,
+      checkInResponse: checkInResponse,
+      clientMetaSource: clientMetaSource,
+    );
+    // Fall back to mock for known error strings
+    if (response.content.startsWith('Could not reach') ||
+        response.content.startsWith('Sorry, I encountered')) {
+      return _mock.sendMessage(
+        message.isNotEmpty ? message : 'hello',
+        checkInResponse: checkInResponse,
+        clientMetaSource: clientMetaSource,
+      );
+    }
+    return response;
+  }
+}

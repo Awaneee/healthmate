@@ -37,7 +37,7 @@ class HealthMateApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider(BetterAuthService(audClient))),
         ChangeNotifierProvider(create: (_) => PatientProvider(mockPatientRepo)),
         ChangeNotifierProvider(create: (_) => DoctorProvider(mockPatientRepo, mockDoctorRepo)),
-        ChangeNotifierProvider(create: (_) => ChatbotProvider(DadChatbotService())),
+        ChangeNotifierProvider(create: (_) => ChatbotProvider(SmartChatbotService())),
         Provider(create: (_) => MockSensorRepository()),
         ChangeNotifierProvider(
           create: (_) => ObjectiveProvider(ObjectiveRepository()),

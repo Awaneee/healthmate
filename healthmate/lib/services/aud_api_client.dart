@@ -36,6 +36,7 @@ class AudApiClient {
     final h = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'Origin': _audBase,
     };
     if (_sessionToken != null && _sessionToken!.isNotEmpty) {
       h['Cookie'] = '$_cookieName=$_sessionToken';
@@ -56,6 +57,28 @@ class AudApiClient {
           return;
         }
       }
+    }
+  }
+
+  Future<String?> signUp(String name, String email, String password) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$_audBase/api/auth/sign-up/email'),
+        headers: _headers(),
+        body: jsonEncode({'name': name, 'email': email, 'password': password}),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        try {
+          final body = jsonDecode(response.body) as Map<String, dynamic>;
+          return (body['message'] ?? body['error'] ?? 'Sign-up failed').toString();
+        } catch (_) {
+          return 'Sign-up failed (${response.statusCode})';
+        }
+      }
+      return null; // null = success
+    } catch (_) {
+      return 'Could not reach server. Is the backend running?';
     }
   }
 
@@ -114,6 +137,54 @@ class AudApiClient {
   Future<Map<String, dynamic>?> post(String path, Map<String, dynamic> body) async {
     try {
       final response = await http.post(
+        Uri.parse('$_audBase$path'),
+        headers: _headers(),
+        body: jsonEncode(body),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      if (response.body.isEmpty) return {};
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> postWithHeaders(String path, Map<String, dynamic> body, Map<String, String> extraHeaders) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$_audBase$path'),
+        headers: _headers(extra: extraHeaders),
+        body: jsonEncode(body),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      if (response.body.isEmpty) return {};
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> put(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$_audBase$path'),
+        headers: _headers(),
+        body: jsonEncode(body),
+      );
+      _handleSetCookie(response);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      if (response.body.isEmpty) return {};
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> patch(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await http.patch(
         Uri.parse('$_audBase$path'),
         headers: _headers(),
         body: jsonEncode(body),

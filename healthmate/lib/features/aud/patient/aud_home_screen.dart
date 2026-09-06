@@ -13,12 +13,61 @@ class AudHomeScreen extends StatefulWidget {
 }
 
 class _AudHomeScreenState extends State<AudHomeScreen> {
+  bool _startingCheckIn = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AudProvider>().loadHome();
     });
+  }
+
+  Future<void> _startCheckIn() async {
+    setState(() => _startingCheckIn = true);
+    final result = await context.read<AudProvider>().startCheckIn();
+    if (!mounted) return;
+    setState(() => _startingCheckIn = false);
+
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to start check-in. Is the backend running?'), backgroundColor: AppTheme.error),
+      );
+      return;
+    }
+
+    final availability = result['availability'] as String? ?? '';
+    switch (availability) {
+      case 'NOT_ACTIVATED':
+      case 'UPCOMING':
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Check-in is not yet available for your current period.')),
+        );
+        return;
+      case 'SAFETY_PAUSED':
+      case 'SAFETY_REASSESSMENT_REQUIRED':
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Check-in paused — please review your safety status.'),
+            backgroundColor: AppTheme.warning,
+          ),
+        );
+        context.push('/aud/patient/safety');
+        return;
+      case 'OPEN':
+      case 'LATE':
+      case 'HISTORICAL':
+        final assessment = result['assessment'] as Map<String, dynamic>?;
+        final assessmentId = assessment?['assessmentId'] as String?;
+        if (assessmentId != null) {
+          context.push('/aud/patient/checkin/form', extra: result);
+          return;
+        }
+        break;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No active check-in period found.')),
+    );
   }
 
   @override
@@ -28,15 +77,6 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () async {
-              await context.read<AudProvider>().signOut();
-              if (context.mounted) context.go('/aud');
-            },
-          ),
-        ],
       ),
       body: _buildBody(provider),
       floatingActionButton: FloatingActionButton.extended(
@@ -49,7 +89,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
   }
 
   Widget _buildBody(AudProvider provider) {
-    if (provider.isLoading) {
+    if (provider.isLoading && provider.homeData == null) {
       return const Center(child: CircularProgressIndicator());
     }
     if (provider.error != null && provider.homeData == null) {
@@ -83,8 +123,6 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
         children: [
           _buildGreeting(data.patientName),
           const SizedBox(height: 20),
-          _buildPrimaryAction(data),
-          const SizedBox(height: 16),
           _buildCheckInCard(data),
           const SizedBox(height: 16),
           _buildEngagementCard(data),
@@ -103,42 +141,8 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
         style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
       ),
       const SizedBox(height: 4),
-      const Text('Here\'s your recovery overview.', style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+      const Text("Here's your recovery overview.", style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
     ]);
-  }
-
-  Widget _buildPrimaryAction(dynamic data) {
-    return AppCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppTheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.flash_on_rounded, color: AppTheme.primary, size: 20),
-          ),
-          const SizedBox(width: 10),
-          const Text('Primary Action', style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
-        ]),
-        const SizedBox(height: 14),
-        Text(data.primaryActionLabel, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
-        if (data.primaryActionSupportingText != null) ...[
-          const SizedBox(height: 6),
-          Text(data.primaryActionSupportingText!, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
-        ],
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => context.go('/aud/patient/checkin/history'),
-            child: Text(data.primaryActionLabel),
-          ),
-        ),
-      ]),
-    );
   }
 
   Widget _buildCheckInCard(dynamic data) {
@@ -185,16 +189,17 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
             Text('Due: ${_formatDate(period.effectiveDueAt!)}', style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
           ],
         ],
-        if (available) ...[
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => context.go('/aud/patient/checkin/history'),
-              child: const Text('View Check-in'),
-            ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: _startingCheckIn ? null : _startCheckIn,
+            icon: _startingCheckIn
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.play_arrow_rounded),
+            label: Text(_startingCheckIn ? 'Starting...' : 'Start Check-in'),
           ),
-        ],
+        ),
       ]),
     );
   }
@@ -237,9 +242,11 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
       const Text('Quick Access', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: _quickLink(Icons.monitor_heart_outlined, 'Monitoring', AppTheme.secondary, () => context.go('/aud/patient/monitoring'))),
+        Expanded(child: _quickLink(Icons.monitor_heart_outlined, 'Monitoring', AppTheme.secondary, () => context.push('/aud/patient/monitoring'))),
         const SizedBox(width: 12),
-        Expanded(child: _quickLink(Icons.support_agent_rounded, 'Support', AppTheme.accent, () => context.go('/aud/patient/support'))),
+        Expanded(child: _quickLink(Icons.support_agent_rounded, 'Support', AppTheme.accent, () => context.push('/aud/patient/support'))),
+        const SizedBox(width: 12),
+        Expanded(child: _quickLink(Icons.security_rounded, 'Safety', AppTheme.error, () => context.push('/aud/patient/safety'))),
       ]),
     ]);
   }

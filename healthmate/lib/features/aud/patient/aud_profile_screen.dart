@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/aud_provider.dart';
+import '../../../services/aud_api_client.dart';
 import '../../../shared/widgets/app_card.dart';
 
 class AudProfileScreen extends StatefulWidget {
@@ -12,12 +13,75 @@ class AudProfileScreen extends StatefulWidget {
 }
 
 class _AudProfileScreenState extends State<AudProfileScreen> {
+  bool _editingSaving = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AudProvider>().loadProfile();
     });
+  }
+
+  Future<void> _showEditPreferences(Map<String, dynamic> current) async {
+    final prefs = current['preferences'] as Map<String, dynamic>? ?? {};
+    String mutual = prefs['mutualHelpPreference']?.toString() ?? 'OPEN';
+    String spiritual = prefs['spiritualContentPreference']?.toString() ?? 'OPEN';
+
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setS) {
+          return AlertDialog(
+            title: const Text('Edit Preferences'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Align(alignment: Alignment.centerLeft, child: Text('Mutual Help', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary))),
+              DropdownButtonFormField<String>(
+                value: mutual,
+                items: ['OPEN', 'PREFER_YES', 'PREFER_NO', 'OPT_OUT']
+                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                    .toList(),
+                onChanged: (v) => setS(() => mutual = v ?? mutual),
+              ),
+              const SizedBox(height: 16),
+              const Align(alignment: Alignment.centerLeft, child: Text('Spiritual Content', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary))),
+              DropdownButtonFormField<String>(
+                value: spiritual,
+                items: ['OPEN', 'PREFER_YES', 'PREFER_NO', 'OPT_OUT']
+                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                    .toList(),
+                onChanged: (v) => setS(() => spiritual = v ?? spiritual),
+              ),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, {'mutualHelpPreference': mutual, 'spiritualContentPreference': spiritual}),
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        });
+      },
+    );
+
+    if (result == null || !mounted) return;
+    setState(() => _editingSaving = true);
+    final updated = await AudApiClient().patch('/api/v1/patient/profile', {'preferences': result});
+    if (!mounted) return;
+    setState(() => _editingSaving = false);
+    if (updated != null) {
+      await context.read<AudProvider>().loadProfile();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Preferences updated.'), backgroundColor: AppTheme.success),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update preferences.'), backgroundColor: AppTheme.error),
+      );
+    }
   }
 
   @override
@@ -104,9 +168,11 @@ class _AudProfileScreenState extends State<AudProfileScreen> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: null,
-              icon: const Icon(Icons.edit_rounded),
-              label: const Text('Edit Preferences'),
+              onPressed: _editingSaving ? null : () => _showEditPreferences(data),
+              icon: _editingSaving
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.edit_rounded),
+              label: Text(_editingSaving ? 'Saving…' : 'Edit Preferences'),
             ),
           ),
         ]),

@@ -47,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       setState(() => _currentStep++);
       _pageController.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
     } else {
-      context.go('/patient/home');
+      context.go('/aud/patient/home');
     }
   }
 

@@ -5,7 +5,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/aud_provider.dart';
-import '../../services/auth_service.dart';
 import '../../shared/widgets/demo_badge.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -20,25 +19,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscurePass = true;
-  int _demoRoleIndex = 0; // 0=patient, 1=clinician, 2=admin
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
-  }
-
-  static const _demoCreds = [
-    (email: demoPatientEmail, password: demoPatientPassword, label: 'Patient'),
-    (email: demoClinicianEmail, password: demoClinicianPassword, label: 'Clinician'),
-    (email: demoAdminEmail, password: demoAdminPassword, label: 'Admin'),
-  ];
-
-  void _fillDemo() {
-    final cred = _demoCreds[_demoRoleIndex];
-    _emailCtrl.text = cred.email;
-    _passCtrl.text = cred.password;
   }
 
   Future<void> _login() async {
@@ -105,33 +91,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text('Sign in to continue your journey', style: TextStyle(fontSize: 15, color: AppTheme.textSecondary)),
                   const SizedBox(height: 32),
 
-                  // Demo quick-fill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.shade50,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.orange.shade200),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Icon(Icons.auto_fix_high_rounded, size: 16, color: Colors.orange.shade700),
-                        const SizedBox(width: 8),
-                        Text('Demo accounts', style: TextStyle(fontSize: 13, color: Colors.orange.shade800, fontWeight: FontWeight.w600)),
-                      ]),
-                      const SizedBox(height: 8),
-                      Row(children: List.generate(_demoCreds.length, (i) => Padding(
-                        padding: EdgeInsets.only(right: i < _demoCreds.length - 1 ? 8 : 0),
-                        child: ChoiceChip(
-                          label: Text(_demoCreds[i].label, style: const TextStyle(fontSize: 12)),
-                          selected: _demoRoleIndex == i,
-                          onSelected: (_) => setState(() { _demoRoleIndex = i; _fillDemo(); }),
-                        ),
-                      ))),
-                    ]),
-                  ),
-                  const SizedBox(height: 20),
-
                   TextFormField(
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
@@ -188,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
-                      onPressed: () => context.go('/onboarding'),
+                      onPressed: () => context.go('/signup'),
                       child: const Text('Create Account'),
                     ),
                   ),

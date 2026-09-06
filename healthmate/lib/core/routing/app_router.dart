@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/aud_provider.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/auth/signup_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/patient_dashboard/patient_shell.dart';
 import '../../features/patient_dashboard/patient_dashboard_screen.dart';
@@ -12,7 +13,6 @@ import '../../features/eeg/eeg_list_screen.dart';
 import '../../features/eeg/eeg_detail_screen.dart';
 import '../../features/ecg/ecg_list_screen.dart';
 import '../../features/ecg/ecg_detail_screen.dart';
-import '../../features/sensors/sensor_screen.dart';
 import '../../features/recovery/recovery_screen.dart';
 import '../../features/recovery/check_in_screen.dart';
 import '../../features/chatbot/chatbot_screen.dart';
@@ -28,6 +28,7 @@ import '../../features/aud/patient/aud_patient_shell.dart';
 import '../../features/aud/patient/aud_home_screen.dart';
 import '../../features/aud/patient/aud_checkin_history_screen.dart';
 import '../../features/aud/patient/aud_checkin_detail_screen.dart';
+import '../../features/aud/patient/aud_checkin_form_screen.dart';
 import '../../features/aud/patient/aud_monitoring_screen.dart';
 import '../../features/aud/patient/aud_support_screen.dart';
 import '../../features/aud/patient/aud_progress_screen.dart';
@@ -53,9 +54,10 @@ GoRouter createRouter(BuildContext context) {
       final path = state.uri.path;
       final onSplash = path == '/splash';
       final onLogin = path == '/login';
+      final onSignUp = path == '/signup';
       final onOnboarding = path == '/onboarding';
 
-      if (onSplash || onLogin || onOnboarding) return null;
+      if (onSplash || onLogin || onSignUp || onOnboarding) return null;
       if (!loggedIn) return '/login';
 
       if ((path.startsWith('/aud/patient') || path.startsWith('/aud/clinician')) &&
@@ -68,6 +70,7 @@ GoRouter createRouter(BuildContext context) {
     routes: [
       GoRoute(path: '/splash', builder: (_, _s) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _s) => const LoginScreen()),
+      GoRoute(path: '/signup', builder: (_, _s) => const SignUpScreen()),
       GoRoute(path: '/onboarding', builder: (_, _s) => const OnboardingScreen()),
 
       // Patient shell with bottom nav
@@ -95,7 +98,7 @@ GoRouter createRouter(BuildContext context) {
                 GoRoute(path: 'eeg/:id', builder: (_, state) => EEGDetailScreen(recordId: state.pathParameters['id']!)),
                 GoRoute(path: 'ecg', builder: (_, _s) => const ECGListScreen()),
                 GoRoute(path: 'ecg/:id', builder: (_, state) => ECGDetailScreen(recordId: state.pathParameters['id']!)),
-                GoRoute(path: 'sensors', builder: (_, _s) => const SensorScreen()),
+                GoRoute(path: 'sensors', builder: (_, _s) => const ObjectiveMonitoringScreen()),
                 GoRoute(path: 'connectivity', builder: (_, _s) => const ConnectivityScreen()),
                 GoRoute(path: 'objective', builder: (_, _s) => const ObjectiveMonitoringScreen()),
                 GoRoute(path: 'graph', builder: (_, _s) => const GraphAnalysisScreen()),
@@ -147,6 +150,14 @@ GoRouter createRouter(BuildContext context) {
       ),
 
       // AUD patient overlay routes (pushed above the shell on the root navigator)
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/aud/patient/checkin/form',
+        builder: (_, state) {
+          final data = state.extra as Map<String, dynamic>;
+          return AudCheckInFormScreen(checkInState: data);
+        },
+      ),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: '/aud/patient/checkin/:assessmentId',
