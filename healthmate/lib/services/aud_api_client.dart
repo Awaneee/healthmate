@@ -82,6 +82,16 @@ class AudApiClient {
     }
   }
 
+  Future<void> selfProvision() async {
+    try {
+      await http.post(
+        Uri.parse('$_audBase/api/v1/auth/self-provision'),
+        headers: _headers(),
+        body: jsonEncode({}),
+      );
+    } catch (_) {}
+  }
+
   Future<AudSession?> signIn(String email, String password) async {
     try {
       final response = await http.post(
@@ -91,6 +101,7 @@ class AudApiClient {
       );
       _handleSetCookie(response);
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      await selfProvision();
       final sessionData = await getSession();
       return sessionData;
     } catch (_) {

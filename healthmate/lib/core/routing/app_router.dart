@@ -8,23 +8,16 @@ import '../../features/auth/login_screen.dart';
 import '../../features/auth/signup_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/patient_dashboard/patient_shell.dart';
-import '../../features/patient_dashboard/patient_dashboard_screen.dart';
 import '../../features/eeg/eeg_list_screen.dart';
 import '../../features/eeg/eeg_detail_screen.dart';
 import '../../features/ecg/ecg_list_screen.dart';
 import '../../features/ecg/ecg_detail_screen.dart';
-import '../../features/recovery/recovery_screen.dart';
-import '../../features/recovery/check_in_screen.dart';
 import '../../features/chatbot/chatbot_screen.dart';
-import '../../features/connectivity/connectivity_screen.dart';
-import '../../features/graph_analysis/graph_analysis_screen.dart';
-import '../../features/profile/patient_profile_screen.dart';
 import '../../features/objective/objective_monitoring_screen.dart';
 import '../../features/doctor_dashboard/doctor_shell.dart';
 import '../../features/doctor_dashboard/doctor_dashboard_screen.dart';
 import '../../features/doctor_dashboard/doctor_patient_detail_screen.dart';
 import '../../features/profile/doctor_profile_screen.dart';
-import '../../features/aud/patient/aud_patient_shell.dart';
 import '../../features/aud/patient/aud_home_screen.dart';
 import '../../features/aud/patient/aud_checkin_history_screen.dart';
 import '../../features/aud/patient/aud_checkin_detail_screen.dart';
@@ -52,16 +45,15 @@ GoRouter createRouter(BuildContext context) {
     redirect: (context, state) {
       final loggedIn = authProvider.isLoggedIn;
       final path = state.uri.path;
-      final onSplash = path == '/splash';
-      final onLogin = path == '/login';
-      final onSignUp = path == '/signup';
-      final onOnboarding = path == '/onboarding';
-
-      if (onSplash || onLogin || onSignUp || onOnboarding) return null;
+      final publicPaths = ['/splash', '/login', '/signup', '/onboarding'];
+      if (publicPaths.any((p) => path == p)) return null;
       if (!loggedIn) return '/login';
 
-      if ((path.startsWith('/aud/patient') || path.startsWith('/aud/clinician')) &&
-          audProvider.session == null) {
+      // Clinician/admin check
+      if (path.startsWith('/aud/clinician') && audProvider.session == null) {
+        return '/login';
+      }
+      if (path.startsWith('/patient') && audProvider.session == null) {
         return '/login';
       }
 
@@ -73,89 +65,58 @@ GoRouter createRouter(BuildContext context) {
       GoRoute(path: '/signup', builder: (_, _s) => const SignUpScreen()),
       GoRoute(path: '/onboarding', builder: (_, _s) => const OnboardingScreen()),
 
-      // Patient shell with bottom nav
+      // ── Unified patient shell ─────────────────────────────────────────
+      // Tabs: Home | Sensors | Check-ins | Chat | Profile
+      // Drawer: AUD Monitoring, Safety, Schedule, Progress, Support Resources
       StatefulShellRoute.indexedStack(
         parentNavigatorKey: _rootKey,
         builder: (context, state, shell) => PatientShell(shell: shell),
         branches: [
+          // Tab 0 — Home (AUD home from backend)
           StatefulShellBranch(
             navigatorKey: _patientShellKey,
             routes: [
               GoRoute(
                 path: '/patient/home',
-                builder: (_, _s) => const PatientDashboardScreen(),
-                routes: [
-                  GoRoute(path: 'chatbot', builder: (_, _s) => const ChatbotScreen()),
-                ],
+                builder: (_, _s) => const AudHomeScreen(),
               ),
             ],
           ),
+          // Tab 1 — Sensors (live ESP32 / objective monitoring)
           StatefulShellBranch(routes: [
             GoRoute(
-              path: '/patient/health',
-              builder: (_, _s) => const EEGListScreen(),
+              path: '/patient/sensors',
+              builder: (_, _s) => const ObjectiveMonitoringScreen(),
               routes: [
+                GoRoute(path: 'eeg', builder: (_, _s) => const EEGListScreen()),
                 GoRoute(path: 'eeg/:id', builder: (_, state) => EEGDetailScreen(recordId: state.pathParameters['id']!)),
                 GoRoute(path: 'ecg', builder: (_, _s) => const ECGListScreen()),
                 GoRoute(path: 'ecg/:id', builder: (_, state) => ECGDetailScreen(recordId: state.pathParameters['id']!)),
-                GoRoute(path: 'sensors', builder: (_, _s) => const ObjectiveMonitoringScreen()),
-                GoRoute(path: 'connectivity', builder: (_, _s) => const ConnectivityScreen()),
-                GoRoute(path: 'objective', builder: (_, _s) => const ObjectiveMonitoringScreen()),
-                GoRoute(path: 'graph', builder: (_, _s) => const GraphAnalysisScreen()),
               ],
             ),
           ]),
+          // Tab 2 — Check-ins (AUD weekly check-in history)
           StatefulShellBranch(routes: [
             GoRoute(
-              path: '/patient/recovery',
-              builder: (_, _s) => const RecoveryScreen(),
-              routes: [
-                GoRoute(path: 'checkin', builder: (_, _s) => const CheckInScreen()),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/patient/support', builder: (_, _s) => const ChatbotScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/patient/profile', builder: (_, _s) => const PatientProfileScreen()),
-          ]),
-        ],
-      ),
-
-      // AUD patient shell (bottom nav)
-      // Tabs: Home | Check-ins | Chat | Progress | Profile
-      // Drawer: AUD Monitoring, Safety, Schedule, Support Resources, Live Sensors
-      StatefulShellRoute.indexedStack(
-        parentNavigatorKey: _rootKey,
-        builder: (context, state, shell) => AudPatientShell(shell: shell, selectedIndex: shell.currentIndex),
-        branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/aud/patient/home', builder: (_, _s) => const AudHomeScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/aud/patient/checkin/history',
+              path: '/patient/checkins',
               builder: (_, _s) => const AudCheckInHistoryScreen(),
             ),
           ]),
-          // Chat tab — SmartChatbotService (LangGraph → mock fallback)
+          // Tab 3 — Chat (SmartChatbotService: LangGraph → mock fallback)
           StatefulShellBranch(routes: [
-            GoRoute(path: '/aud/patient/chat', builder: (_, _s) => const ChatbotScreen()),
+            GoRoute(path: '/patient/chat', builder: (_, _s) => const ChatbotScreen()),
           ]),
+          // Tab 4 — Profile (AUD patient profile)
           StatefulShellBranch(routes: [
-            GoRoute(path: '/aud/patient/progress', builder: (_, _s) => const AudProgressScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/aud/patient/profile', builder: (_, _s) => const AudProfileScreen()),
+            GoRoute(path: '/patient/profile', builder: (_, _s) => const AudProfileScreen()),
           ]),
         ],
       ),
 
-      // AUD patient overlay routes (pushed above the shell on the root navigator)
+      // ── AUD overlay routes (pushed above shell on root navigator) ──────
       GoRoute(
         parentNavigatorKey: _rootKey,
-        path: '/aud/patient/checkin/form',
+        path: '/patient/checkin/form',
         builder: (_, state) {
           final data = state.extra as Map<String, dynamic>;
           return AudCheckInFormScreen(checkInState: data);
@@ -163,15 +124,16 @@ GoRouter createRouter(BuildContext context) {
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,
-        path: '/aud/patient/checkin/:assessmentId',
+        path: '/patient/checkin/:assessmentId',
         builder: (_, state) => AudCheckInDetailScreen(assessmentId: state.pathParameters['assessmentId']!),
       ),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/monitoring', builder: (_, _s) => const AudMonitoringScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/safety', builder: (_, _s) => const AudSafetyScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/schedule', builder: (_, _s) => const AudScheduleScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/progress', builder: (_, _s) => const AudProgressScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
 
-      // AUD clinician
+      // ── AUD clinician ─────────────────────────────────────────────────
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),
       GoRoute(
         parentNavigatorKey: _rootKey,
@@ -179,7 +141,7 @@ GoRouter createRouter(BuildContext context) {
         builder: (_, state) => AudClinicianPatientDetailScreen(patientId: state.pathParameters['patientId']!),
       ),
 
-      // Doctor shell
+      // ── Doctor shell ──────────────────────────────────────────────────
       StatefulShellRoute.indexedStack(
         parentNavigatorKey: _rootKey,
         builder: (context, state, shell) => DoctorShell(shell: shell),

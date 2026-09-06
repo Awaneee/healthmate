@@ -60,7 +60,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
         final assessment = result['assessment'] as Map<String, dynamic>?;
         final assessmentId = assessment?['assessmentId'] as String?;
         if (assessmentId != null) {
-          context.push('/aud/patient/checkin/form', extra: result);
+          context.push('/patient/checkin/form', extra: result);
           return;
         }
         break;
@@ -75,12 +75,9 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     final provider = context.watch<AudProvider>();
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(
-        title: const Text('Home'),
-      ),
       body: _buildBody(provider),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/aud/patient/checkin/history'),
+        onPressed: () => context.go('/patient/checkins'),
         backgroundColor: AppTheme.primary,
         icon: const Icon(Icons.assignment_rounded, color: Colors.white),
         label: const Text('Check-in History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),

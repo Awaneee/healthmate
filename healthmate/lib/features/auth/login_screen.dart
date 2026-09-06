@@ -40,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (auth.isClinician || auth.isAdmin) {
         context.go('/aud/clinician');
       } else {
-        context.go('/aud/patient/home');
+        context.go('/patient/home');
       }
     }
   }

@@ -83,7 +83,7 @@ class _AudCheckInHistoryScreenState extends State<AudCheckInHistoryScreen> {
     final status = item.completionStatus ?? 'pending';
     final canTap = item.assessmentId != null;
     return AppCard(
-      onTap: canTap ? () => context.go('/aud/patient/checkin/${item.assessmentId}') : null,
+      onTap: canTap ? () => context.push('/patient/checkin/${item.assessmentId}') : null,
       padding: const EdgeInsets.all(16),
       child: Row(children: [
         Container(
