@@ -38,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
       // Sync AudProvider session from the same cookie already set by AudApiClient
       await audProvider.loadSessionFromClient();
       if (!mounted) return;
-      if (auth.isClinician || auth.isAdmin) {
+      if (auth.isClinician || auth.isAdmin || auth.isDoctor) {
         context.go('/aud/clinician');
       } else {
         // Ensure backend account exists (idempotent — safe for already-provisioned users)

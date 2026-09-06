@@ -49,13 +49,9 @@ GoRouter createRouter(BuildContext context) {
       if (publicPaths.any((p) => path == p)) return null;
       if (!loggedIn) return '/login';
 
-      // Clinician/admin check
-      if (path.startsWith('/aud/clinician') && audProvider.session == null) {
-        return '/login';
-      }
-      if (path.startsWith('/patient') && audProvider.session == null) {
-        return '/login';
-      }
+      // All protected routes require being logged in (already checked above)
+      // audProvider.session loads asynchronously — don't gate on it here or
+      // clinicians get bounced to /login while their session is still fetching.
 
       return null;
     },

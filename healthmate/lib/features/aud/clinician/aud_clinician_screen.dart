@@ -7,6 +7,7 @@ import 'aud_clinician_overview_screen.dart';
 import 'aud_clinician_patients_screen.dart';
 import 'aud_clinician_engagement_screen.dart';
 import 'aud_clinician_safety_screen.dart';
+import 'aud_clinician_review_queue_screen.dart';
 
 class AudClinicianScreen extends StatefulWidget {
   const AudClinicianScreen({super.key});
@@ -18,18 +19,19 @@ class AudClinicianScreen extends StatefulWidget {
 class _AudClinicianScreenState extends State<AudClinicianScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
 
-  static const _tabLabels = ['Overview', 'Patients', 'Engagement', 'Safety'];
+  static const _tabLabels = ['Overview', 'Patients', 'Engagement', 'Safety', 'Queue'];
   static const _tabIcons = [
     Icons.dashboard_rounded,
     Icons.group_rounded,
     Icons.notifications_active_rounded,
     Icons.shield_rounded,
+    Icons.rate_review_rounded,
   ];
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
+    _tabs = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -61,12 +63,12 @@ class _AudClinicianScreenState extends State<AudClinicianScreen> with SingleTick
         ],
         bottom: TabBar(
           controller: _tabs,
-          tabs: List.generate(4, (i) => Tab(
+          tabs: List.generate(5, (i) => Tab(
             icon: Icon(_tabIcons[i], size: 18),
             text: _tabLabels[i],
           )),
           labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-          isScrollable: false,
+          isScrollable: true,
         ),
       ),
       body: TabBarView(
@@ -76,6 +78,7 @@ class _AudClinicianScreenState extends State<AudClinicianScreen> with SingleTick
           AudClinicianPatientsScreen(),
           AudClinicianEngagementScreen(),
           AudClinicianSafetyScreen(),
+          AudClinicianReviewQueueScreen(),
         ],
       ),
     );

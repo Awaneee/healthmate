@@ -117,22 +117,51 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
               ),
             )
           else
-            ...assessments.map((a) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: AppCard(child: Text(a.toString())),
-                )),
-          const SizedBox(height: 20),
-          const AppCard(
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('No review actions available yet', style: TextStyle(color: AppTheme.textSecondary)),
-              ),
-            ),
-          ),
+            ...assessments.map((a) {
+              final status = a['completionStatus']?.toString() ?? '';
+              final periodStart = a['periodStartAt']?.toString();
+              final submittedAt = a['submittedAt']?.toString();
+              final isComplete = status == 'COMPLETE';
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppCard(
+                  child: Row(children: [
+                    Icon(
+                      isComplete ? Icons.check_circle_rounded : Icons.pending_rounded,
+                      color: isComplete ? AppTheme.success : AppTheme.warning,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(status.isEmpty ? 'Assessment' : status,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500,
+                                color: isComplete ? AppTheme.success : AppTheme.warning)),
+                        if (periodStart != null)
+                          Text('Period: ${_formatDate(periodStart)}',
+                              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                        if (submittedAt != null)
+                          Text('Submitted: ${_formatDate(submittedAt)}',
+                              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              );
+            }),
         ]),
       ),
     );
+  }
+
+  String _formatDate(String iso) {
+    try {
+      final dt = DateTime.parse(iso).toLocal();
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
+    } catch (_) {
+      return iso;
+    }
   }
 
   Widget _chip(String label, Color color) {

@@ -32,7 +32,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     if (!mounted) return;
     final auth = context.read<AuthProvider>();
     if (auth.isLoggedIn) {
-      context.go(auth.isDoctor ? '/doctor/home' : '/patient/home');
+      if (auth.isClinician || auth.isAdmin || auth.isDoctor) {
+        context.go('/aud/clinician');
+      } else {
+        context.go('/patient/home');
+      }
     } else {
       context.go('/login');
     }

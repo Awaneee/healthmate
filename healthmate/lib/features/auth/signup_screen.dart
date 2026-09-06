@@ -59,7 +59,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (ok) {
       await audProvider.loadSessionFromClient();
       if (!mounted) return;
-      if (auth.isClinician || auth.isAdmin) {
+      if (auth.isClinician || auth.isAdmin || auth.isDoctor) {
         context.go('/aud/clinician');
       } else {
         context.go('/onboarding'); // questionnaire before first dashboard visit
