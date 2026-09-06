@@ -25,7 +25,7 @@ class _AudSafetyScreenState extends State<AudSafetyScreen> {
     final provider = context.watch<AudProvider>();
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Safety Status')),
+      appBar: AppBar(title: const Text('Safety Status'), leading: const BackButton()),
       body: _buildBody(provider),
     );
   }

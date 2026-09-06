@@ -44,13 +44,18 @@ class _AudClinicianScreenState extends State<AudClinicianScreen> with SingleTick
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Clinician Dashboard'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back to dashboard',
+          onPressed: () => context.go('/patient/home'),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Sign out',
             onPressed: () async {
               await context.read<AudProvider>().signOut();
-              if (context.mounted) context.go('/aud');
+              if (context.mounted) context.go('/login');
             },
           ),
         ],

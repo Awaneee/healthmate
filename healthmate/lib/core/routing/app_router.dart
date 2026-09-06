@@ -146,18 +146,20 @@ GoRouter createRouter(BuildContext context) {
         ],
       ),
 
-      // AUD patient overlay routes (pushed over shell)
+      // AUD patient overlay routes (pushed above the shell on the root navigator)
       GoRoute(
+        parentNavigatorKey: _rootKey,
         path: '/aud/patient/checkin/:assessmentId',
         builder: (_, state) => AudCheckInDetailScreen(assessmentId: state.pathParameters['assessmentId']!),
       ),
-      GoRoute(path: '/aud/patient/monitoring', builder: (_, _s) => const AudMonitoringScreen()),
-      GoRoute(path: '/aud/patient/safety', builder: (_, _s) => const AudSafetyScreen()),
-      GoRoute(path: '/aud/patient/schedule', builder: (_, _s) => const AudScheduleScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/monitoring', builder: (_, _s) => const AudMonitoringScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/safety', builder: (_, _s) => const AudSafetyScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/schedule', builder: (_, _s) => const AudScheduleScreen()),
 
       // AUD clinician
-      GoRoute(path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),
       GoRoute(
+        parentNavigatorKey: _rootKey,
         path: '/aud/clinician/patients/:patientId',
         builder: (_, state) => AudClinicianPatientDetailScreen(patientId: state.pathParameters['patientId']!),
       ),

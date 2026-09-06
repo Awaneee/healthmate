@@ -44,7 +44,7 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
     final name = _detail?['name']?.toString() ?? 'Patient';
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(title: Text(name), leading: const BackButton()),
       body: _buildBody(),
     );
   }

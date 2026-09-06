@@ -62,7 +62,7 @@ class _AudCheckInDetailScreenState extends State<AudCheckInDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Assessment Detail')),
+      appBar: AppBar(title: const Text('Assessment Detail'), leading: const BackButton()),
       body: _buildBody(),
     );
   }

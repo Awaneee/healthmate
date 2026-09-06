@@ -25,7 +25,7 @@ class _AudMonitoringScreenState extends State<AudMonitoringScreen> {
     final provider = context.watch<AudProvider>();
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Monitoring')),
+      appBar: AppBar(title: const Text('Monitoring'), leading: const BackButton()),
       body: _buildBody(provider),
     );
   }

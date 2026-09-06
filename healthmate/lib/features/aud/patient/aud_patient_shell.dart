@@ -24,6 +24,11 @@ class AudPatientShell extends StatelessWidget {
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('HealthMate AUD'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back to dashboard',
+          onPressed: () => context.go('/patient/home'),
+        ),
         actions: [
           Builder(
             builder: (ctx) => IconButton(
@@ -36,7 +41,7 @@ class AudPatientShell extends StatelessWidget {
             tooltip: 'Sign out',
             onPressed: () async {
               await context.read<AudProvider>().signOut();
-              if (context.mounted) context.go('/aud');
+              if (context.mounted) context.go('/login');
             },
           ),
         ],

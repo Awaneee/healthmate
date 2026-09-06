@@ -25,7 +25,7 @@ class _AudScheduleScreenState extends State<AudScheduleScreen> {
     final provider = context.watch<AudProvider>();
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Schedule')),
+      appBar: AppBar(title: const Text('Schedule'), leading: const BackButton()),
       body: _buildBody(provider),
     );
   }
