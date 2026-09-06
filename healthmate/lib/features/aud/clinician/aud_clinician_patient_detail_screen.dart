@@ -1,0 +1,152 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../providers/aud_provider.dart';
+import '../../../services/aud_api_client.dart';
+import '../../../shared/widgets/app_card.dart';
+
+class AudClinicianPatientDetailScreen extends StatefulWidget {
+  final String patientId;
+  const AudClinicianPatientDetailScreen({super.key, required this.patientId});
+
+  @override
+  State<AudClinicianPatientDetailScreen> createState() => _AudClinicianPatientDetailScreenState();
+}
+
+class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDetailScreen> {
+  Map<String, dynamic>? _detail;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    final client = context.read<AudApiClient>();
+    final data = await client.get('/api/v1/clinician/patients/${widget.patientId}/detail');
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (data == null) {
+        _error = 'Failed to load patient detail.';
+      } else {
+        _detail = data;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _detail?['name']?.toString() ?? 'Patient';
+    return Scaffold(
+      backgroundColor: AppTheme.surface,
+      appBar: AppBar(title: Text(name)),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.error_outline_rounded, color: AppTheme.error, size: 48),
+          const SizedBox(height: 12),
+          Text(_error!, style: const TextStyle(color: AppTheme.textSecondary)),
+          const SizedBox(height: 20),
+          ElevatedButton(onPressed: _load, child: const Text('Retry')),
+        ]),
+      );
+    }
+    final data = _detail!;
+    final name = data['name']?.toString() ?? '';
+    final accountState = data['accountState']?.toString() ?? '';
+    final onboardingStatus = data['onboardingStatus']?.toString() ?? '';
+    final timezone = data['monitoringTimezone']?.toString() ?? '';
+    final schedule = data['schedule'] as Map<String, dynamic>?;
+    final assessments = (data['recentAssessments'] as List<dynamic>?)?.map((e) => e as Map<String, dynamic>).toList() ?? [];
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(
+            child: Column(children: [
+              CircleAvatar(
+                radius: 36,
+                backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+                child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppTheme.primary)),
+              ),
+              const SizedBox(height: 10),
+              Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                _chip(accountState, accountState == 'ACTIVE' ? AppTheme.success : AppTheme.warning),
+                const SizedBox(width: 8),
+                _chip(onboardingStatus, onboardingStatus == 'COMPLETE' ? AppTheme.success : AppTheme.warning),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 20),
+          AppCard(
+            child: Column(children: [
+              _infoRow('Timezone', timezone),
+              if (schedule != null) ...[
+                const Divider(height: 24),
+                _infoRow('Schedule', schedule['state']?.toString() ?? ''),
+              ],
+            ]),
+          ),
+          const SizedBox(height: 20),
+          const Text('Recent Assessments', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+          const SizedBox(height: 10),
+          if (assessments.isEmpty)
+            const AppCard(
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text('No recent assessments', style: TextStyle(color: AppTheme.textSecondary)),
+                ),
+              ),
+            )
+          else
+            ...assessments.map((a) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppCard(child: Text(a.toString())),
+                )),
+          const SizedBox(height: 20),
+          const AppCard(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('No review actions available yet', style: TextStyle(color: AppTheme.textSecondary)),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _chip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+      child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      Text(label, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+      Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppTheme.textPrimary)),
+    ]);
+  }
+}

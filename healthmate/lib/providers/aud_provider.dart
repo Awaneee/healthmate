@@ -16,6 +16,18 @@ class AudProvider extends ChangeNotifier {
   List<Map<String, dynamic>> supportItems = [];
   List<Map<String, dynamic>> clinicianQueue = [];
 
+  // Patient extended state
+  Map<String, dynamic>? safetyData;
+  Map<String, dynamic>? progressData;
+  Map<String, dynamic>? profileData;
+  Map<String, dynamic>? scheduleData;
+
+  // Clinician extended state
+  Map<String, dynamic>? clinicianOverview;
+  List<Map<String, dynamic>> clinicianPatients = [];
+  List<Map<String, dynamic>> clinicianEngagement = [];
+  List<Map<String, dynamic>> clinicianSafetyCases = [];
+
   void _setLoading(bool v) {
     isLoading = v;
     notifyListeners();
@@ -45,6 +57,14 @@ class AudProvider extends ChangeNotifier {
     monitoringData = null;
     supportItems = [];
     clinicianQueue = [];
+    safetyData = null;
+    progressData = null;
+    profileData = null;
+    scheduleData = null;
+    clinicianOverview = null;
+    clinicianPatients = [];
+    clinicianEngagement = [];
+    clinicianSafetyCases = [];
     notifyListeners();
   }
 
@@ -151,6 +171,139 @@ class AudProvider extends ChangeNotifier {
       clinicianQueue = items.map((e) => e as Map<String, dynamic>).toList();
     } catch (_) {
       clinicianQueue = [];
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadSafety() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/patient/safety');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load safety data.';
+      notifyListeners();
+      return;
+    }
+    safetyData = data;
+    notifyListeners();
+  }
+
+  Future<void> loadProgress() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/patient/progress');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load progress data.';
+      notifyListeners();
+      return;
+    }
+    progressData = data;
+    notifyListeners();
+  }
+
+  Future<void> loadProfile() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/patient/profile');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load profile.';
+      notifyListeners();
+      return;
+    }
+    profileData = data;
+    notifyListeners();
+  }
+
+  Future<void> loadSchedule() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/patient/schedule');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load schedule.';
+      notifyListeners();
+      return;
+    }
+    scheduleData = data;
+    notifyListeners();
+  }
+
+  Future<void> loadClinicianOverview() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/clinician/overview');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load clinician overview.';
+      notifyListeners();
+      return;
+    }
+    clinicianOverview = data;
+    notifyListeners();
+  }
+
+  Future<void> loadClinicianPatients() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/clinician/patients');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load patients.';
+      notifyListeners();
+      return;
+    }
+    try {
+      final items = data['patients'] as List<dynamic>? ??
+          data['items'] as List<dynamic>? ??
+          (data.values.first is List ? data.values.first as List<dynamic> : <dynamic>[]);
+      clinicianPatients = items.map((e) => e as Map<String, dynamic>).toList();
+    } catch (_) {
+      clinicianPatients = [];
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadClinicianEngagement() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/clinician/engagement');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load engagement data.';
+      notifyListeners();
+      return;
+    }
+    try {
+      final items = data['cases'] as List<dynamic>? ??
+          data['items'] as List<dynamic>? ??
+          (data.values.first is List ? data.values.first as List<dynamic> : <dynamic>[]);
+      clinicianEngagement = items.map((e) => e as Map<String, dynamic>).toList();
+    } catch (_) {
+      clinicianEngagement = [];
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadClinicianSafetyCases() async {
+    _setLoading(true);
+    error = null;
+    final data = await _client.get('/api/v1/clinician/safety');
+    isLoading = false;
+    if (data == null) {
+      error = 'Failed to load safety cases.';
+      notifyListeners();
+      return;
+    }
+    try {
+      final items = data['cases'] as List<dynamic>? ??
+          data['items'] as List<dynamic>? ??
+          (data.values.first is List ? data.values.first as List<dynamic> : <dynamic>[]);
+      clinicianSafetyCases = items.map((e) => e as Map<String, dynamic>).toList();
+    } catch (_) {
+      clinicianSafetyCases = [];
     }
     notifyListeners();
   }

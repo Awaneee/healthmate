@@ -25,12 +25,18 @@ import '../../features/doctor_dashboard/doctor_dashboard_screen.dart';
 import '../../features/doctor_dashboard/doctor_patient_detail_screen.dart';
 import '../../features/profile/doctor_profile_screen.dart';
 import '../../features/aud/aud_login_screen.dart';
+import '../../features/aud/patient/aud_patient_shell.dart';
 import '../../features/aud/patient/aud_home_screen.dart';
 import '../../features/aud/patient/aud_checkin_history_screen.dart';
 import '../../features/aud/patient/aud_checkin_detail_screen.dart';
 import '../../features/aud/patient/aud_monitoring_screen.dart';
 import '../../features/aud/patient/aud_support_screen.dart';
+import '../../features/aud/patient/aud_progress_screen.dart';
+import '../../features/aud/patient/aud_profile_screen.dart';
+import '../../features/aud/patient/aud_safety_screen.dart';
+import '../../features/aud/patient/aud_schedule_screen.dart';
 import '../../features/aud/clinician/aud_clinician_screen.dart';
+import '../../features/aud/clinician/aud_clinician_patient_detail_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 final _patientShellKey = GlobalKey<NavigatorState>();
@@ -115,17 +121,50 @@ GoRouter createRouter(BuildContext context) {
         ],
       ),
 
-      // AUD routes
+      // AUD login
       GoRoute(path: '/aud', builder: (_, _s) => const AudLoginScreen()),
-      GoRoute(path: '/aud/patient/home', builder: (_, _s) => const AudHomeScreen()),
-      GoRoute(path: '/aud/patient/checkin/history', builder: (_, _s) => const AudCheckInHistoryScreen()),
+
+      // AUD patient shell (bottom nav)
+      StatefulShellRoute.indexedStack(
+        parentNavigatorKey: _rootKey,
+        builder: (context, state, shell) => AudPatientShell(shell: shell, selectedIndex: shell.currentIndex),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/aud/patient/home', builder: (_, _s) => const AudHomeScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/aud/patient/checkin/history',
+              builder: (_, _s) => const AudCheckInHistoryScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/aud/patient/progress', builder: (_, _s) => const AudProgressScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/aud/patient/profile', builder: (_, _s) => const AudProfileScreen()),
+          ]),
+        ],
+      ),
+
+      // AUD patient overlay routes (pushed over shell)
       GoRoute(
         path: '/aud/patient/checkin/:assessmentId',
         builder: (_, state) => AudCheckInDetailScreen(assessmentId: state.pathParameters['assessmentId']!),
       ),
       GoRoute(path: '/aud/patient/monitoring', builder: (_, _s) => const AudMonitoringScreen()),
-      GoRoute(path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
+      GoRoute(path: '/aud/patient/safety', builder: (_, _s) => const AudSafetyScreen()),
+      GoRoute(path: '/aud/patient/schedule', builder: (_, _s) => const AudScheduleScreen()),
+
+      // AUD clinician
       GoRoute(path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),
+      GoRoute(
+        path: '/aud/clinician/patients/:patientId',
+        builder: (_, state) => AudClinicianPatientDetailScreen(patientId: state.pathParameters['patientId']!),
+      ),
 
       // Doctor shell
       StatefulShellRoute.indexedStack(
