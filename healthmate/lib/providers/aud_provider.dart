@@ -300,7 +300,7 @@ class AudProvider extends ChangeNotifier {
   Future<void> loadClinicianSafetyCases() async {
     _setLoading(true);
     error = null;
-    final data = await _client.get('/api/v1/clinician/safety');
+    final data = await _client.get('/api/v1/clinician/safety-cases');
     isLoading = false;
     if (data == null) {
       error = 'Failed to load safety cases.';

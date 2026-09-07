@@ -22,24 +22,35 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
   String? _errorMsg;
 
   late final String _assessmentId;
-  late final int _draftVersion;
+  late int _draftVersion;
   late final List<Map<String, dynamic>> _items;
 
-  // answer map: itemId -> dynamic (bool for U1, int 0-7 for R/P items)
+  // answer map: itemId -> dynamic (bool for BOOLEAN, int 0-7 for INTEGER_0_7)
   final Map<String, dynamic> _answers = {};
+
+  String get _currentStepKey {
+    switch (_step) {
+      case _Step.alcoholUse:      return 'ALCOHOL_USE';
+      case _Step.challenges:      return 'CHALLENGES';
+      case _Step.recoverySupport: return 'RECOVERY_SUPPORT';
+      case _Step.review:          return 'REVIEW';
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    // assessment is nested under 'assessment'; instrument is at the top level of CheckInStateResponse
     final assessment = widget.checkInState['assessment'] as Map<String, dynamic>? ?? {};
     _assessmentId = assessment['assessmentId'] as String? ?? '';
     _draftVersion = assessment['draftVersion'] as int? ?? 0;
-    final instrument = assessment['instrument'] as Map<String, dynamic>? ?? {};
+
+    final instrument = widget.checkInState['instrument'] as Map<String, dynamic>? ?? {};
     final rawItems = instrument['items'] as List<dynamic>? ?? [];
     _items = rawItems.map((e) => e as Map<String, dynamic>).toList();
 
-    // Pre-fill from any existing draft answers
-    final draftAnswers = assessment['draftAnswers'] as Map<String, dynamic>? ?? {};
+    // Pre-fill from existing draft answers (field is 'answers', not 'draftAnswers')
+    final draftAnswers = assessment['answers'] as Map<String, dynamic>? ?? {};
     for (final entry in draftAnswers.entries) {
       _answers[entry.key] = entry.value;
     }
@@ -48,8 +59,8 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
     for (final item in _items) {
       final id = item['itemId'] as String? ?? '';
       if (!_answers.containsKey(id)) {
-        final type = item['type'] as String? ?? 'slider';
-        _answers[id] = type == 'boolean' ? false : 0;
+        final type = item['type'] as String? ?? 'INTEGER_0_7';
+        _answers[id] = type == 'BOOLEAN' ? false : 0;
       }
     }
   }
@@ -57,20 +68,11 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
   List<Map<String, dynamic>> get _stepItems {
     switch (_step) {
       case _Step.alcoholUse:
-        return _items.where((i) {
-          final id = (i['itemId'] as String? ?? '').toUpperCase();
-          return id.startsWith('U');
-        }).toList();
+        return _items.where((i) => (i['itemId'] as String? ?? '').startsWith('U')).toList();
       case _Step.challenges:
-        return _items.where((i) {
-          final id = (i['itemId'] as String? ?? '').toUpperCase();
-          return id.startsWith('R');
-        }).toList();
+        return _items.where((i) => (i['itemId'] as String? ?? '').startsWith('R')).toList();
       case _Step.recoverySupport:
-        return _items.where((i) {
-          final id = (i['itemId'] as String? ?? '').toUpperCase();
-          return id.startsWith('P');
-        }).toList();
+        return _items.where((i) => (i['itemId'] as String? ?? '').startsWith('P')).toList();
       case _Step.review:
         return _items;
     }
@@ -89,17 +91,35 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
 
   Future<void> _saveDraft() async {
     setState(() { _saving = true; _errorMsg = null; });
-    final body = {'assessmentId': _assessmentId, 'draftVersion': _draftVersion, 'answers': _answers};
-    await AudApiClient().put('/api/v1/patient/check-in/draft', body);
+    final body = {
+      'expectedDraftVersion': _draftVersion,
+      'currentStep': _currentStepKey,
+      'answers': _answers,
+    };
+    final result = await AudApiClient().put(
+      '/api/v1/patient/assessments/$_assessmentId/draft',
+      body,
+    );
+    if (result != null) {
+      // Backend returns updated CheckInStateResponse; keep draftVersion in sync
+      final updatedAssessment = result['assessment'] as Map<String, dynamic>?;
+      if (updatedAssessment != null) {
+        final newVersion = updatedAssessment['draftVersion'] as int?;
+        if (newVersion != null) _draftVersion = newVersion;
+      }
+    }
     setState(() => _saving = false);
   }
 
   Future<void> _submit() async {
     setState(() { _submitting = true; _errorMsg = null; });
     final idempotencyKey = '$_assessmentId-${DateTime.now().millisecondsSinceEpoch}';
-    final body = {'assessmentId': _assessmentId, 'answers': _answers};
+    final body = {
+      'expectedDraftVersion': _draftVersion,
+      'completionIntent': 'COMPLETE',
+    };
     final result = await AudApiClient().postWithHeaders(
-      '/api/v1/patient/check-in/submit',
+      '/api/v1/patient/assessments/$_assessmentId/submit',
       body,
       {'Idempotency-Key': idempotencyKey},
     );
@@ -109,7 +129,6 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
       setState(() => _errorMsg = 'Submission failed. Please try again.');
       return;
     }
-    // Refresh home data then pop
     await context.read<AudProvider>().loadHome();
     if (!mounted) return;
     context.pop();
@@ -201,8 +220,8 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
 
   Widget _buildItem(Map<String, dynamic> item) {
     final id = item['itemId'] as String? ?? '';
-    final label = item['label'] as String? ?? item['text'] as String? ?? id;
-    final type = item['type'] as String? ?? 'slider';
+    final prompt = item['prompt'] as String? ?? id;
+    final type = item['type'] as String? ?? 'INTEGER_0_7';
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -214,15 +233,18 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(id, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.primary, letterSpacing: 1)),
         const SizedBox(height: 6),
-        Text(label, style: const TextStyle(fontSize: 15, color: AppTheme.textPrimary, height: 1.4)),
+        Text(prompt, style: const TextStyle(fontSize: 15, color: AppTheme.textPrimary, height: 1.4)),
         const SizedBox(height: 16),
-        if (type == 'boolean') _buildBoolToggle(id) else _buildSlider(id, item),
+        if (type == 'BOOLEAN') _buildBoolToggle(id, item) else _buildSlider(id, item),
       ]),
     );
   }
 
-  Widget _buildBoolToggle(String id) {
+  Widget _buildBoolToggle(String id, Map<String, dynamic> item) {
     final val = _answers[id] as bool? ?? false;
+    final responseLabels = item['responseLabels'] as Map<String, dynamic>?;
+    final falseLabel = responseLabels?['false'] as String? ?? 'No';
+    final trueLabel = responseLabels?['true'] as String? ?? 'Yes';
     return Row(children: [
       Expanded(child: GestureDetector(
         onTap: () => setState(() => _answers[id] = false),
@@ -234,7 +256,7 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: !val ? AppTheme.success : Colors.transparent, width: 2),
           ),
-          child: Center(child: Text('No', style: TextStyle(fontWeight: FontWeight.w600, color: !val ? AppTheme.success : AppTheme.textSecondary))),
+          child: Center(child: Text(falseLabel, style: TextStyle(fontWeight: FontWeight.w600, color: !val ? AppTheme.success : AppTheme.textSecondary))),
         ),
       )),
       const SizedBox(width: 12),
@@ -248,7 +270,7 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: val ? AppTheme.error : Colors.transparent, width: 2),
           ),
-          child: Center(child: Text('Yes', style: TextStyle(fontWeight: FontWeight.w600, color: val ? AppTheme.error : AppTheme.textSecondary))),
+          child: Center(child: Text(trueLabel, style: TextStyle(fontWeight: FontWeight.w600, color: val ? AppTheme.error : AppTheme.textSecondary))),
         ),
       )),
     ]);
@@ -256,11 +278,12 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
 
   Widget _buildSlider(String id, Map<String, dynamic> item) {
     final val = (_answers[id] as num?)?.toDouble() ?? 0;
-    final min = (item['min'] as num?)?.toDouble() ?? 0;
-    final max = (item['max'] as num?)?.toDouble() ?? 7;
+    const double min = 0;
+    const double max = 7;
+    // Backend uses 'zero' and 'seven' as anchor keys, not 'left'/'right'
     final anchors = item['anchors'] as Map<String, dynamic>?;
-    final leftLabel = anchors?['left'] as String? ?? 'Not at all';
-    final rightLabel = anchors?['right'] as String? ?? 'Every day';
+    final leftLabel = anchors?['zero'] as String? ?? 'Not at all';
+    final rightLabel = anchors?['seven'] as String? ?? 'Every day';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text(leftLabel, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
@@ -307,11 +330,11 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
         const SizedBox(height: 16),
         ..._items.map((item) {
           final id = item['itemId'] as String? ?? '';
-          final label = item['label'] as String? ?? item['text'] as String? ?? id;
-          final type = item['type'] as String? ?? 'slider';
+          final prompt = item['prompt'] as String? ?? id;
+          final type = item['type'] as String? ?? 'INTEGER_0_7';
           final val = _answers[id];
           String display;
-          if (type == 'boolean') {
+          if (type == 'BOOLEAN') {
             display = (val as bool? ?? false) ? 'Yes' : 'No';
           } else {
             display = '${(val as num?)?.toInt() ?? 0} / 7';
@@ -324,7 +347,7 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(id, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppTheme.primary, letterSpacing: 0.8)),
                 const SizedBox(height: 2),
-                Text(label, style: const TextStyle(fontSize: 13, color: AppTheme.textPrimary)),
+                Text(prompt, style: const TextStyle(fontSize: 13, color: AppTheme.textPrimary)),
               ])),
               const SizedBox(width: 12),
               Text(display, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),

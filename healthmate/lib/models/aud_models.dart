@@ -42,9 +42,9 @@ class AudSession {
     );
   }
 
-  bool get isPatient => roles.any((r) => r.role == 'patient');
-  bool get isClinician => roles.any((r) => r.role == 'clinician');
-  bool get isAdmin => roles.any((r) => r.role == 'admin');
+  bool get isPatient => roles.any((r) => r.role == 'PATIENT');
+  bool get isClinician => roles.any((r) => r.role == 'CLINICIAN');
+  bool get isAdmin => roles.any((r) => r.role == 'ADMIN');
 }
 
 class AudCheckInPeriod {
@@ -129,20 +129,20 @@ class _AudPrimaryAction {
 }
 
 class _AudCheckInStatus {
-  final bool available;
+  final String availability;
   final AudCheckInPeriod? period;
   final String? assessmentId;
   final String? completionStatus;
 
   const _AudCheckInStatus({
-    required this.available,
+    required this.availability,
     this.period,
     this.assessmentId,
     this.completionStatus,
   });
 
   factory _AudCheckInStatus.fromJson(Map<String, dynamic> j) => _AudCheckInStatus(
-        available: j['available'] as bool? ?? false,
+        availability: j['availability'] as String? ?? 'NOT_ACTIVATED',
         period: j['period'] != null
             ? AudCheckInPeriod.fromJson(j['period'] as Map<String, dynamic>)
             : null,
@@ -180,7 +180,7 @@ class AudHomeData {
   String get primaryActionLabel => primaryAction.label;
   String get primaryActionHref => primaryAction.href;
   String? get primaryActionSupportingText => primaryAction.supportingText;
-  bool get checkInAvailable => checkIn.available;
+  bool get checkInAvailable => checkIn.availability == 'READY' || checkIn.availability == 'IN_PROGRESS' || checkIn.availability == 'LATE';
   AudCheckInPeriod? get checkInPeriod => checkIn.period;
   String? get checkInAssessmentId => checkIn.assessmentId;
   String? get checkInCompletionStatus => checkIn.completionStatus;

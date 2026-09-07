@@ -45,8 +45,8 @@ class _AudCheckInDetailScreenState extends State<AudCheckInDetailScreen> {
   Future<void> _startCorrection() async {
     final client = context.read<AudApiClient>();
     final result = await client.post(
-      '/api/v1/patient/assessments/${widget.assessmentId}/revisions',
-      {'action': 'correction'},
+      '/api/v1/patient/assessments/${widget.assessmentId}/corrections',
+      {},
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -88,10 +88,14 @@ class _AudCheckInDetailScreenState extends State<AudCheckInDetailScreen> {
     }
     if (_data == null) return const SizedBox();
 
-    final correctionAvailable = _data!['correctionAvailable'] as bool? ?? false;
-    final revisions = _data!['revisions'] as List<dynamic>? ?? [];
-    final responses = _data!['responses'] as List<dynamic>? ?? [];
-    final status = _data!['completionStatus'] as String? ?? '';
+    // CheckInAssessmentDetailSchema: authoritativeRevision holds answers, priorRevisions holds history
+    final authRevision = _data!['authoritativeRevision'] as Map<String, dynamic>?;
+    final correctionAvailable = authRevision != null;
+    final revisions = _data!['priorRevisions'] as List<dynamic>? ?? [];
+    // answers is a map {U1: bool, R1: int, ...} — convert to list for display
+    final answersMap = authRevision?['answers'] as Map<String, dynamic>? ?? {};
+    final responses = answersMap.entries.map((e) => {'itemKey': e.key, 'value': e.value}).toList();
+    final status = authRevision?['completionStatus'] as String? ?? '';
 
     return ListView(
       padding: const EdgeInsets.all(20),
