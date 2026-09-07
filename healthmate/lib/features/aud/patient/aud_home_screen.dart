@@ -150,7 +150,8 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     final period = data.checkInPeriod;
 
     final isSetup = actionKind == 'SETUP';
-    final canCheckIn = actionKind == 'CHECK_IN' || actionKind == 'LATE_CHECK_IN';
+    final canCheckIn = actionKind == 'CHECK_IN' || actionKind == 'LATE_CHECK_IN' ||
+        actionKind == 'START_CHECK_IN' || actionKind == 'CONTINUE_CHECK_IN';
 
     return AppCard(
       padding: const EdgeInsets.all(20),
