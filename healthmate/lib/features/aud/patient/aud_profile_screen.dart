@@ -67,7 +67,13 @@ class _AudProfileScreenState extends State<AudProfileScreen> {
 
     if (result == null || !mounted) return;
     setState(() => _editingSaving = true);
-    final updated = await AudApiClient().patch('/api/v1/patient/profile', {'preferences': result});
+    final prefs2 = current['preferences'] as Map<String, dynamic>? ?? {};
+    final expectedVersion = prefs2['version'] as int? ?? 1;
+    final updated = await AudApiClient().post('/api/v1/patient/profile/preferences', {
+      'mutualHelpPreference': result['mutualHelpPreference'],
+      'spiritualContentPreference': result['spiritualContentPreference'],
+      'expectedVersion': expectedVersion,
+    });
     if (!mounted) return;
     setState(() => _editingSaving = false);
     if (updated != null) {

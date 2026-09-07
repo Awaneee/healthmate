@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/aud_provider.dart';
-import '../../../services/aud_api_client.dart';
 import '../../../shared/widgets/app_card.dart';
 
 class AudSupportScreen extends StatefulWidget {
@@ -22,12 +21,7 @@ class _AudSupportScreenState extends State<AudSupportScreen> {
   }
 
   Future<void> _explore(Map<String, dynamic> item) async {
-    final client = context.read<AudApiClient>();
-    final resourceId = item['resourceId'] as String? ?? item['id'] as String? ?? '';
-    final result = await client.post('/api/v1/patient/support/explore', {'resourceId': resourceId});
-    if (!mounted) return;
-
-    final detail = result ?? item;
+    final detail = item;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -49,20 +43,14 @@ class _AudSupportScreenState extends State<AudSupportScreen> {
               ),
             ),
             Text(
-              detail['title']?.toString() ?? item['title']?.toString() ?? '',
+              detail['title']?.toString() ?? '',
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 16),
-            ...detail.entries
-                .where((e) => e.key != 'resourceId' && e.key != 'id')
-                .map((e) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(_formatKey(e.key), style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, fontWeight: FontWeight.w500)),
-                        const SizedBox(height: 4),
-                        Text(e.value?.toString() ?? '—', style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary)),
-                      ]),
-                    )),
+            Text(
+              detail['bodyMarkdown']?.toString() ?? '—',
+              style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary, height: 1.5),
+            ),
           ],
         ),
       ),
@@ -114,7 +102,7 @@ class _AudSupportScreenState extends State<AudSupportScreen> {
 
   Widget _buildItem(Map<String, dynamic> item) {
     final title = item['title']?.toString() ?? '';
-    final summary = item['summary']?.toString();
+    final summary = item['bodyMarkdown']?.toString();
     return AppCard(
       onTap: () => _explore(item),
       padding: const EdgeInsets.all(16),

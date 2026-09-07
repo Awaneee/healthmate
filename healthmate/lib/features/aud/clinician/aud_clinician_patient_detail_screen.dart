@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../providers/aud_provider.dart';
 import '../../../services/aud_api_client.dart';
 import '../../../shared/widgets/app_card.dart';
 
@@ -41,7 +40,8 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
 
   @override
   Widget build(BuildContext context) {
-    final name = _detail?['name']?.toString() ?? 'Patient';
+    // ClinicianPatientDetailResponseSchema: { patientName, monitoring, engagement, safety, trajectories, timeline }
+    final name = _detail?['patientName']?.toString() ?? 'Patient';
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(title: Text(name), leading: const BackButton()),
@@ -63,12 +63,20 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
       );
     }
     final data = _detail!;
-    final name = data['name']?.toString() ?? '';
-    final accountState = data['accountState']?.toString() ?? '';
-    final onboardingStatus = data['onboardingStatus']?.toString() ?? '';
-    final timezone = data['monitoringTimezone']?.toString() ?? '';
-    final schedule = data['schedule'] as Map<String, dynamic>?;
-    final assessments = (data['recentAssessments'] as List<dynamic>?)?.map((e) => e as Map<String, dynamic>).toList() ?? [];
+    final name = data['patientName']?.toString() ?? '';
+    final engagement = data['engagement'] as Map<String, dynamic>? ?? {};
+    final safety = data['safety'] as Map<String, dynamic>? ?? {};
+    final timeline = (data['timeline'] as List<dynamic>?)
+            ?.map((e) => e as Map<String, dynamic>)
+            .toList() ??
+        [];
+
+    final engagementState = engagement['engagementState']?.toString() ?? '';
+    final daysOverdue = engagement['daysOverdue'] as int? ?? 0;
+    final activeCaseCount = safety['activeCaseCount'] as int? ?? 0;
+    final highestSeverity = safety['highestSeverity']?.toString();
+
+    final assessments = timeline.where((t) => t['type']?.toString() == 'ASSESSMENT').toList();
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -88,20 +96,21 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
               Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
               const SizedBox(height: 8),
               Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-                _chip(accountState, accountState == 'ACTIVE' ? AppTheme.success : AppTheme.warning),
-                const SizedBox(width: 8),
-                _chip(onboardingStatus, onboardingStatus == 'COMPLETE' ? AppTheme.success : AppTheme.warning),
+                if (engagementState.isNotEmpty)
+                  _chip(engagementState, engagementState.contains('DISENGAG') ? AppTheme.error : AppTheme.success),
+                if (highestSeverity != null) ...[
+                  const SizedBox(width: 8),
+                  _chip(highestSeverity, AppTheme.error),
+                ],
               ]),
             ]),
           ),
           const SizedBox(height: 20),
           AppCard(
             child: Column(children: [
-              _infoRow('Timezone', timezone),
-              if (schedule != null) ...[
-                const Divider(height: 24),
-                _infoRow('Schedule', schedule['state']?.toString() ?? ''),
-              ],
+              _infoRow('Days Overdue', '$daysOverdue'),
+              const Divider(height: 24),
+              _infoRow('Active Safety Cases', '$activeCaseCount'),
             ]),
           ),
           const SizedBox(height: 20),
@@ -118,9 +127,9 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
             )
           else
             ...assessments.map((a) {
-              final status = a['completionStatus']?.toString() ?? '';
-              final periodStart = a['periodStartAt']?.toString();
-              final submittedAt = a['submittedAt']?.toString();
+              final title = a['title']?.toString() ?? 'Assessment';
+              final status = a['status']?.toString() ?? '';
+              final occurredAt = a['occurredAt']?.toString();
               final isComplete = status == 'COMPLETE';
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -134,14 +143,10 @@ class _AudClinicianPatientDetailScreenState extends State<AudClinicianPatientDet
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(status.isEmpty ? 'Assessment' : status,
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500,
-                                color: isComplete ? AppTheme.success : AppTheme.warning)),
-                        if (periodStart != null)
-                          Text('Period: ${_formatDate(periodStart)}',
-                              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                        if (submittedAt != null)
-                          Text('Submitted: ${_formatDate(submittedAt)}',
+                        Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500,
+                            color: isComplete ? AppTheme.success : AppTheme.warning)),
+                        if (occurredAt != null)
+                          Text('Submitted: ${_formatDate(occurredAt)}',
                               style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                       ]),
                     ),

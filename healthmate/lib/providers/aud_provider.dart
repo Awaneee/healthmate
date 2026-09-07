@@ -154,10 +154,18 @@ class AudProvider extends ChangeNotifier {
       return;
     }
     try {
-      final items = data['items'] as List<dynamic>? ??
-          data['resources'] as List<dynamic>? ??
-          (data.values.first is List ? data.values.first as List<dynamic> : <dynamic>[]);
-      supportItems = items.map((e) => e as Map<String, dynamic>).toList();
+      // PatientSupportResponseSchema: { primary, secondary, availableFollowup, ... }
+      final primary = data['primary'] as Map<String, dynamic>?;
+      final secondary = data['secondary'] as Map<String, dynamic>?;
+      final followup = (data['availableFollowup'] as List<dynamic>?)
+              ?.map((e) => e as Map<String, dynamic>)
+              .toList() ??
+          [];
+      supportItems = [
+        if (primary != null) primary,
+        if (secondary != null) secondary,
+        ...followup,
+      ];
     } catch (_) {
       supportItems = [];
     }

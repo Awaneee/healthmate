@@ -69,15 +69,16 @@ class _AudClinicianSafetyScreenState extends State<AudClinicianSafetyScreen> {
   }
 
   Widget _buildCase(Map<String, dynamic> item) {
-    final name = item['patientName']?.toString() ?? 'Unknown';
+    // SafetyCaseProjectionSchema fields
+    final patientId = item['patientId']?.toString() ?? '';
     final severity = item['severity']?.toString() ?? '';
-    final trigger = item['trigger']?.toString() ?? '';
-    final status = item['status']?.toString() ?? '';
-    final createdAt = item['createdAt']?.toString() ?? '';
+    final domain = item['domain']?.toString() ?? '';
+    final lifecycle = item['lifecycle']?.toString() ?? '';
+    final detectedAt = item['detectedAt']?.toString() ?? '';
 
-    final severityColor = severity == 'HIGH'
+    final severityColor = (severity == 'S0_EMERGENCY' || severity == 'S1_URGENT')
         ? AppTheme.error
-        : severity == 'MEDIUM'
+        : severity == 'S2_PRIORITY'
             ? AppTheme.warning
             : AppTheme.textSecondary;
 
@@ -92,7 +93,7 @@ class _AudClinicianSafetyScreenState extends State<AudClinicianSafetyScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+              Text(domain.replaceAll('_', ' '), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
               const SizedBox(height: 2),
               Row(children: [
                 Container(
@@ -104,28 +105,28 @@ class _AudClinicianSafetyScreenState extends State<AudClinicianSafetyScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(color: AppTheme.textSecondary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                  child: Text(status, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+                  child: Text(lifecycle, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
                 ),
               ]),
             ]),
           ),
         ]),
-        if (trigger.isNotEmpty) ...[
+        if (patientId.isNotEmpty) ...[
           const SizedBox(height: 10),
           const Divider(height: 1),
           const SizedBox(height: 10),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.warning_rounded, size: 13, color: AppTheme.warning),
+            const Icon(Icons.person_rounded, size: 13, color: AppTheme.textSecondary),
             const SizedBox(width: 6),
-            Expanded(child: Text(trigger.replaceAll('_', ' '), style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary))),
+            Expanded(child: Text('Patient: $patientId', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary))),
           ]),
         ],
-        if (createdAt.isNotEmpty) ...[
+        if (detectedAt.isNotEmpty) ...[
           const SizedBox(height: 6),
           Row(children: [
             const Icon(Icons.access_time_rounded, size: 13, color: AppTheme.textSecondary),
             const SizedBox(width: 6),
-            Text(_formatDate(createdAt), style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+            Text(_formatDate(detectedAt), style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
           ]),
         ],
       ]),

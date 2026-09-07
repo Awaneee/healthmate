@@ -185,13 +185,13 @@ class _AudProgressScreenState extends State<AudProgressScreen> {
           const SizedBox(height: 8),
           Row(children: [
             Icon(
-              (consumption['targetMet'] as bool? ?? false) ? Icons.check_circle_rounded : Icons.cancel_rounded,
+              consumption['targetStatus'] == 'MET' ? Icons.check_circle_rounded : Icons.cancel_rounded,
               size: 14,
-              color: (consumption['targetMet'] as bool? ?? false) ? AppTheme.success : AppTheme.error,
+              color: consumption['targetStatus'] == 'MET' ? AppTheme.success : AppTheme.error,
             ),
             const SizedBox(width: 4),
             Text(
-              '${consumption['standardDrinksReported']} drinks (target: ${consumption['weeklyTarget']})',
+              '${consumption['knownStandardDrinks']} drinks (target: ${consumption['targetWeeklyStandardDrinks']})',
               style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
           ]),
