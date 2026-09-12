@@ -109,7 +109,29 @@ class _AudClinicianOverviewScreenState extends State<AudClinicianOverviewScreen>
           const SizedBox(height: 20),
           const Text('Safety', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
           const SizedBox(height: 10),
-          if (safety.isEmpty) _emptyState('No active safety cases'),
+          if (safety.isEmpty)
+            _emptyState('No active safety cases')
+          else
+            ...safety.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppCard(
+                    child: Row(children: [
+                      const Icon(Icons.shield_rounded, color: AppTheme.error, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(item['patientName']?.toString() ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+                          Text(item['domain']?.toString() ?? '', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                        ]),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: AppTheme.error.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                        child: Text(item['severity']?.toString() ?? '', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.error)),
+                      ),
+                    ]),
+                  ),
+                )),
         ]),
       ),
     );

@@ -25,8 +25,8 @@ class _AudProfileScreenState extends State<AudProfileScreen> {
 
   Future<void> _showEditPreferences(Map<String, dynamic> current) async {
     final prefs = current['preferences'] as Map<String, dynamic>? ?? {};
-    String mutual = prefs['mutualHelpPreference']?.toString() ?? 'OPEN';
-    String spiritual = prefs['spiritualContentPreference']?.toString() ?? 'OPEN';
+    String mutual = prefs['mutualHelpPreference']?.toString() ?? 'UNSURE';
+    String spiritual = prefs['spiritualContentPreference']?.toString() ?? 'UNSURE';
 
     final result = await showDialog<Map<String, String>>(
       context: context,
@@ -38,18 +38,24 @@ class _AudProfileScreenState extends State<AudProfileScreen> {
               const Align(alignment: Alignment.centerLeft, child: Text('Mutual Help', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary))),
               DropdownButtonFormField<String>(
                 value: mutual,
-                items: ['OPEN', 'PREFER_YES', 'PREFER_NO', 'OPT_OUT']
-                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-                    .toList(),
+                items: const [
+                  DropdownMenuItem(value: 'NONE', child: Text('None')),
+                  DropdownMenuItem(value: 'AA_12_STEP', child: Text('AA / 12-step')),
+                  DropdownMenuItem(value: 'ALTERNATIVE', child: Text('Alternative')),
+                  DropdownMenuItem(value: 'UNSURE', child: Text('Unsure')),
+                  DropdownMenuItem(value: 'PREFER_NOT_TO_SAY', child: Text('Prefer not to say')),
+                ],
                 onChanged: (v) => setS(() => mutual = v ?? mutual),
               ),
               const SizedBox(height: 16),
               const Align(alignment: Alignment.centerLeft, child: Text('Spiritual Content', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary))),
               DropdownButtonFormField<String>(
                 value: spiritual,
-                items: ['OPEN', 'PREFER_YES', 'PREFER_NO', 'OPT_OUT']
-                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-                    .toList(),
+                items: const [
+                  DropdownMenuItem(value: 'ALLOW', child: Text('Allow')),
+                  DropdownMenuItem(value: 'DO_NOT_ALLOW', child: Text('Do not allow')),
+                  DropdownMenuItem(value: 'UNSURE', child: Text('Unsure')),
+                ],
                 onChanged: (v) => setS(() => spiritual = v ?? spiritual),
               ),
             ]),
