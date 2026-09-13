@@ -30,6 +30,7 @@ import '../../features/aud/patient/aud_safety_screen.dart';
 import '../../features/aud/patient/aud_schedule_screen.dart';
 import '../../features/aud/clinician/aud_clinician_screen.dart';
 import '../../features/aud/clinician/aud_clinician_patient_detail_screen.dart';
+import '../../features/settings/settings_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 final _patientShellKey = GlobalKey<NavigatorState>();
@@ -102,9 +103,9 @@ GoRouter createRouter(BuildContext context) {
           StatefulShellBranch(routes: [
             GoRoute(path: '/patient/chat', builder: (_, _s) => const ChatbotScreen()),
           ]),
-          // Tab 4 — Profile (AUD patient profile)
+          // Tab 4 — Settings
           StatefulShellBranch(routes: [
-            GoRoute(path: '/patient/profile', builder: (_, _s) => const AudProfileScreen()),
+            GoRoute(path: '/patient/settings', builder: (_, _s) => const SettingsScreen()),
           ]),
         ],
       ),
@@ -128,6 +129,7 @@ GoRouter createRouter(BuildContext context) {
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/schedule', builder: (_, _s) => const AudScheduleScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/progress', builder: (_, _s) => const AudProgressScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/patient/support', builder: (_, _s) => const AudSupportScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/patient/profile', builder: (_, _s) => const AudProfileScreen()),
 
       // ── AUD clinician ─────────────────────────────────────────────────
       GoRoute(parentNavigatorKey: _rootKey, path: '/aud/clinician', builder: (_, _s) => const AudClinicianScreen()),

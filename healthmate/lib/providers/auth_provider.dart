@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../services/auth_service.dart';
+// ignore: unused_import
+import '../services/aud_api_client.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
@@ -29,7 +31,8 @@ class AuthProvider extends ChangeNotifier {
 
     _isLoading = false;
     if (user == null) {
-      _error = 'Invalid email or password.';
+      final detail = (_authService as BetterAuthService).lastLoginError;
+      _error = detail ?? 'Invalid email or password.';
     }
     notifyListeners();
     return user != null;

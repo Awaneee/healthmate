@@ -22,6 +22,8 @@ class DadChatbotService implements ChatbotService {
   String? _threadId;
   int _msgCounter = 0;
 
+  void resetThread() => _threadId = null;
+
   String _nextId() => 'msg_${++_msgCounter}';
 
   @override
@@ -51,8 +53,10 @@ class DadChatbotService implements ChatbotService {
     String? clientMetaSource,
   }) async {
     try {
-      // Create a thread on the first message, reuse on subsequent turns.
-      _threadId ??= await _createThread();
+      // Create a thread on first message or if previous creation yielded empty.
+      if (_threadId == null || _threadId!.isEmpty) {
+        _threadId = await _createThread();
+      }
 
       final input = <String, dynamic>{
         'query': message,
@@ -277,6 +281,13 @@ class SmartChatbotService implements ChatbotService {
   final DadChatbotService _real = DadChatbotService();
   final MockChatbotService _mock = MockChatbotService();
 
+  bool lastUsedMock = false;
+
+  void reset() {
+    _real.resetThread();
+    lastUsedMock = false;
+  }
+
   @override
   List<String> get initialQuickReplies => _real.initialQuickReplies;
 
@@ -297,12 +308,14 @@ class SmartChatbotService implements ChatbotService {
     // Fall back to mock for known error strings
     if (response.content.startsWith('Could not reach') ||
         response.content.startsWith('Sorry, I encountered')) {
+      lastUsedMock = true;
       return _mock.sendMessage(
         message.isNotEmpty ? message : 'hello',
         checkInResponse: checkInResponse,
         clientMetaSource: clientMetaSource,
       );
     }
+    lastUsedMock = false;
     return response;
   }
 }

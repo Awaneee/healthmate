@@ -20,6 +20,7 @@ abstract class AuthService {
 class BetterAuthService implements AuthService {
   final AudApiClient _client;
   AuthUser? _currentUser;
+  String? lastLoginError;
 
   BetterAuthService(this._client);
 
@@ -28,7 +29,9 @@ class BetterAuthService implements AuthService {
 
   @override
   Future<AuthUser?> login(String email, String password) async {
+    lastLoginError = null;
     final session = await _client.signIn(email, password);
+    lastLoginError = _client.lastSignInError;
     if (session == null) return null;
 
     final workspace = session.roles.isNotEmpty ? session.roles.first.workspace : '';

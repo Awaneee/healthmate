@@ -15,6 +15,10 @@ class ChatbotProvider extends ChangeNotifier {
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get isTyping => _isTyping;
   List<String> get initialQuickReplies => _service.initialQuickReplies;
+  bool get isUsingMock {
+    final s = _service;
+    return s is SmartChatbotService && s.lastUsedMock;
+  }
 
   Future<void> sendMessage(String text) async {
     _addUserMessage(text);
@@ -79,6 +83,7 @@ class ChatbotProvider extends ChangeNotifier {
   }
 
   void reset() {
+    if (_service is SmartChatbotService) (_service as SmartChatbotService).reset();
     _messages.clear();
     _messages.add(_service.welcomeMessage);
     notifyListeners();

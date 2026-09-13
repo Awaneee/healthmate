@@ -73,6 +73,27 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               ]),
         ]),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Consumer<ChatbotProvider>(
+              builder: (_, p, __) => Chip(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  p.isUsingMock ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+                  size: 14,
+                  color: p.isUsingMock ? Colors.orange : Colors.green,
+                ),
+                label: Text(
+                  p.isUsingMock ? 'Mock AI' : 'AI Connected',
+                  style: const TextStyle(fontSize: 11),
+                ),
+                backgroundColor: p.isUsingMock
+                    ? Colors.orange.withValues(alpha: 0.1)
+                    : Colors.green.withValues(alpha: 0.1),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => context.read<ChatbotProvider>().reset(),

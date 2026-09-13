@@ -92,7 +92,10 @@ class AudApiClient {
     } catch (_) {}
   }
 
+  String? lastSignInError;
+
   Future<AudSession?> signIn(String email, String password) async {
+    lastSignInError = null;
     try {
       final response = await http.post(
         Uri.parse('$_audBase/api/auth/sign-in/email'),
@@ -100,11 +103,17 @@ class AudApiClient {
         body: jsonEncode({'email': email, 'password': password}),
       );
       _handleSetCookie(response);
-      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        lastSignInError = '[${response.statusCode}] ${response.body}';
+        // ignore: avoid_print
+        print('SIGN-IN ERROR ${response.statusCode}: ${response.body}');
+        return null;
+      }
       await selfProvision();
       final sessionData = await getSession();
       return sessionData;
-    } catch (_) {
+    } catch (e) {
+      lastSignInError = e.toString();
       return null;
     }
   }
