@@ -58,6 +58,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
       case 'OPEN':
       case 'LATE':
       case 'HISTORICAL':
+      case 'UPCOMING':
         final assessment = result['assessment'] as Map<String, dynamic>?;
         final assessmentId = assessment?['assessmentId'] as String?;
         if (assessmentId != null) {
@@ -154,7 +155,8 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
 
     final isSetup = actionKind == 'SETUP';
     final canCheckIn = actionKind == 'CHECK_IN' || actionKind == 'LATE_CHECK_IN' ||
-        actionKind == 'START_CHECK_IN' || actionKind == 'CONTINUE_CHECK_IN';
+        actionKind == 'START_CHECK_IN' || actionKind == 'CONTINUE_CHECK_IN' ||
+        actionKind == 'UPCOMING_CHECK_IN';
 
     return AppCard(
       padding: const EdgeInsets.all(20),
