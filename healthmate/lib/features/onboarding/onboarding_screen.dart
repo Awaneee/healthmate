@@ -189,19 +189,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
     if (!mounted) return;
 
-    // Complete
-    final completed = await client.post('/api/v1/patient/onboarding/complete', {
-      'authoritativeOnboardingRevisionId': revisionId,
-      'expectedReductionSetupVersion': null,
-    });
+    // Complete — also requires Idempotency-Key header
+    final completeKey = 'onboarding-complete-${DateTime.now().millisecondsSinceEpoch}';
+    final completed = await client.postWithHeaders(
+      '/api/v1/patient/onboarding/complete',
+      {
+        'authoritativeOnboardingRevisionId': revisionId,
+        'expectedReductionSetupVersion': null,
+      },
+      {'Idempotency-Key': completeKey},
+    );
     if (!mounted) return;
     setState(() => _saving = false);
 
     final status = completed?['completionStatus']?.toString();
-    if (status == 'COMPLETE' || status == 'PENDING_SAFETY_REVIEW') {
+    if (status == 'COMPLETE' || status == 'PENDING_SAFETY_REVIEW' || status == 'SAFETY_HANDOFF') {
       context.go('/patient/home');
+    } else if (completed == null) {
+      setState(() => _error = 'Could not complete setup — check your connection and try again.');
     } else {
-      setState(() => _error = 'Setup incomplete (${status ?? 'unknown'}). Please try again.');
+      setState(() => _error = 'Setup is still pending (status: ${status ?? 'unknown'}). Please try again.');
     }
   }
 
