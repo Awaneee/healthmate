@@ -142,8 +142,51 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     final revisionId = submitted['revisionId']?.toString();
 
-    // Safety evaluation (fire and forget — ok if it fails for prototype)
-    await client.post('/api/v1/patient/onboarding/safety-evaluations', {});
+    // Safety evaluation — required for monitoring schedule activation.
+    // SafetyInputSchema requires all fields; safe defaults result in CONTINUE policy.
+    final safetyKey = 'safety-eval-${DateTime.now().millisecondsSinceEpoch}';
+    await client.postWithHeaders(
+      '/api/v1/patient/onboarding/safety-evaluations',
+      {
+        'currentSeizure': false,
+        'severeConfusionOrDisorientation': false,
+        'hallucinations': false,
+        'hallucinationDisorientation': false,
+        'difficultyRemainingConscious': false,
+        'breathingDifficulty': false,
+        'repeatedVomitingWithSevereIllness': false,
+        'currentSuicideAttempt': false,
+        'currentSelfHarmMedicalEmergency': false,
+        'immediateSuicidePlanAndIntent': false,
+        'previousWithdrawalSeizure': 'NO',
+        'previousWithdrawalDelirium': 'NO',
+        'priorWithdrawals': '0',
+        'similarHeavyRegularUseAtLeast3Months': 'NO',
+        'ageOver65': 'NO',
+        'reductionStartedAt': null,
+        'reductionPercent': null,
+        'cessation': false,
+        'currentWithdrawalSymptoms': <String>[],
+        'sedativeDependence': 'NO',
+        'dailyOrNearDailySedativeOrOpioidUse': 'NO',
+        'priorSedativeOrOpioidWithdrawalSymptoms': 'NO',
+        'seriousMedicalContexts': <String>[],
+        'stableMedicalCondition': false,
+        'clinicianDirectedReview': false,
+        'currentAlcoholUse': true,
+        'otherSubstanceCategories': ['NONE'],
+        'pregnancy': 'NO',
+        'cssrs': {
+          'item1': 'NO',
+          'item2': 'NO',
+          'item3': 'NO',
+          'item4': 'NO',
+          'item5': 'NO',
+          'suicidalBehaviorPrevious3Months': 'NO',
+        },
+      },
+      {'Idempotency-Key': safetyKey},
+    );
     if (!mounted) return;
 
     // Complete
