@@ -128,10 +128,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     _version = (saved['version'] as num?)?.toInt() ?? _version;
 
-    // Submit
-    final submitted = await client.post('/api/v1/patient/onboarding/submit', {
-      'expectedVersion': _version,
-    });
+    // Submit — requires Idempotency-Key header
+    final idempotencyKey = 'onboarding-${DateTime.now().millisecondsSinceEpoch}';
+    final submitted = await client.postWithHeaders(
+      '/api/v1/patient/onboarding/submit',
+      {'expectedVersion': _version},
+      {'Idempotency-Key': idempotencyKey},
+    );
     if (!mounted) return;
     if (submitted == null) {
       setState(() { _saving = false; _error = 'Submission failed. Please try again.'; });
