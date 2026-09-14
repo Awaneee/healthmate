@@ -138,12 +138,13 @@ class _AudCheckInFormScreenState extends State<AudCheckInFormScreen> {
   }
 
   void _next() async {
-    if (_step == _Step.recoverySupport) {
-      await _saveDraft();
-      setState(() => _step = _Step.review);
-    } else if (_step == _Step.review) {
+    if (_step == _Step.review) {
       await _submit();
     } else {
+      // Save draft at every step so draftAnswerSnapshot stays in sync.
+      // Submit reads answers from the DB snapshot, not the request body.
+      await _saveDraft();
+      if (!mounted) return;
       setState(() => _step = _Step.values[_stepIndex + 1]);
     }
   }

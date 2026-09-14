@@ -198,7 +198,7 @@ class _AudMonitoringScreenState extends State<AudMonitoringScreen> {
           width: double.infinity,
           child: ElevatedButton.icon(
             onPressed: () => context.go('/patient/home'),
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error, foregroundColor: Colors.white),
             icon: const Icon(Icons.assignment_rounded, color: Colors.white, size: 18),
             label: const Text('Complete Check-in', style: TextStyle(color: Colors.white)),
           ),

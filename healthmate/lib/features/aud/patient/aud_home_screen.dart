@@ -209,6 +209,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
             onPressed: _startingCheckIn ? null : (canCheckIn ? _startCheckIn : null),
             style: canCheckIn ? null : ElevatedButton.styleFrom(
               backgroundColor: isSetup ? AppTheme.primary : Colors.grey.shade400,
+              foregroundColor: Colors.white,
             ),
             icon: _startingCheckIn
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

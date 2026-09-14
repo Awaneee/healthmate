@@ -94,7 +94,7 @@ class PatientProfileScreen extends StatelessWidget {
                   },
                   icon: const Icon(Icons.logout_rounded, size: 18),
                   label: const Text('Logout'),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error, foregroundColor: Colors.white),
                 ),
               ),
               const SizedBox(height: 40),
