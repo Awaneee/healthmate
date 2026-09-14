@@ -47,7 +47,7 @@ class SettingsScreen extends StatelessWidget {
             title: const Text('Profile & Preferences'),
             subtitle: const Text('Edit monitoring preferences', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => context.push('/patient/profile'),
+            onTap: () => context.push('/patient/settings/profile'),
           ),
 
           // System Status

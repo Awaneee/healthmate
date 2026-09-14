@@ -20,6 +20,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AudProvider>().loadHome();
+      context.read<AudProvider>().loadProfile();
     });
   }
 
@@ -123,6 +124,8 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
           _buildCheckInCard(data),
           const SizedBox(height: 16),
           _buildEngagementCard(data),
+          const SizedBox(height: 16),
+          _buildAuditCCard(provider),
           const SizedBox(height: 16),
           _buildQuickLinks(),
         ],
@@ -247,6 +250,91 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
           ],
         ])),
       ]),
+    );
+  }
+
+  Widget _buildAuditCCard(AudProvider provider) {
+    final profile = provider.profileData;
+    if (profile == null) return const SizedBox.shrink();
+
+    final rawScore = profile['auditCScore'];
+    if (rawScore == null) return const SizedBox.shrink();
+    final score = (rawScore as num).toInt();
+
+    final (label, color, icon, description) = _auditCRisk(score);
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Baseline Screening Score', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+            Text('AUDIT-C — completed at onboarding', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+          ])),
+        ]),
+        const SizedBox(height: 16),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('$score', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: color)),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6, left: 4),
+            child: Text('/ 12', style: TextStyle(fontSize: 16, color: AppTheme.textSecondary)),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: score / 12,
+            backgroundColor: AppTheme.divider,
+            color: color,
+            minHeight: 7,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(description, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.4)),
+      ]),
+    );
+  }
+
+  (String, Color, IconData, String) _auditCRisk(int score) {
+    if (score <= 2) return (
+      'Low Risk',
+      AppTheme.success,
+      Icons.verified_rounded,
+      'Your screening score indicates a low-risk drinking pattern at the time of onboarding.',
+    );
+    if (score <= 4) return (
+      'Moderate Risk',
+      AppTheme.warning,
+      Icons.info_outline_rounded,
+      'Your score suggests a moderate-risk pattern. Regular check-ins help track any changes.',
+    );
+    if (score <= 7) return (
+      'High Risk',
+      Colors.orange,
+      Icons.warning_amber_rounded,
+      'Your score indicates a high-risk pattern. Your care team is monitoring your progress.',
+    );
+    return (
+      'Very High Risk',
+      AppTheme.error,
+      Icons.gpp_bad_rounded,
+      'Your score reflects a very high-risk pattern at onboarding. Keep up your check-ins — every one counts.',
     );
   }
 

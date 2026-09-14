@@ -80,45 +80,68 @@ class _AudCheckInHistoryScreenState extends State<AudCheckInHistoryScreen> {
   }
 
   Widget _buildItem(AudCheckInHistoryItem item) {
-    final status = item.completionStatus ?? 'pending';
+    final rawStatus = item.completionStatus ?? 'pending';
     final canTap = item.assessmentId != null;
+    final color = _statusColor(rawStatus);
+    final label = _statusLabel(rawStatus);
+
+    final periodStart = item.period.displayRecallStartDate ?? item.period.periodStartAt;
+    final periodEnd = item.period.displayRecallEndDate ?? item.period.periodEndAt;
+
     return AppCard(
       onTap: canTap ? () => context.push('/patient/checkin/${item.assessmentId}') : null,
       padding: const EdgeInsets.all(16),
       child: Row(children: [
         Container(
-          width: 44,
-          height: 44,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
-            color: _statusColor(status).withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(10),
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(_statusIcon(status), color: _statusColor(status), size: 22),
+          child: Icon(_statusIcon(rawStatus), color: color, size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            '${_formatDate(item.period.displayRecallStartDate ?? item.period.periodStartAt)} – ${_formatDate(item.period.displayRecallEndDate ?? item.period.periodEndAt)}',
+            'Week of ${_formatShortDate(periodStart)}',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
           ),
-          const SizedBox(height: 4),
-          if (item.submittedAt != null)
-            Text('Submitted: ${_formatDate(item.submittedAt!)}', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-          if (item.hasDraft)
-            const Text('Draft saved', style: TextStyle(fontSize: 12, color: AppTheme.warning, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 3),
+          Text(
+            '${_formatShortDate(periodStart)} – ${_formatShortDate(periodEnd)}',
+            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+          ),
+          if (item.submittedAt != null) ...[
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.check_circle_outline_rounded, size: 13, color: AppTheme.success),
+              const SizedBox(width: 4),
+              Text('Submitted ${_formatShortDate(item.submittedAt!)}',
+                  style: const TextStyle(fontSize: 12, color: AppTheme.success)),
+            ]),
+          ],
+          if (item.hasDraft) ...[
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.edit_note_rounded, size: 13, color: AppTheme.warning),
+              const SizedBox(width: 4),
+              const Text('Draft saved', style: TextStyle(fontSize: 12, color: AppTheme.warning, fontWeight: FontWeight.w500)),
+            ]),
+          ],
         ])),
         const SizedBox(width: 10),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: _statusColor(status).withValues(alpha: 0.12),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _statusColor(status))),
+            child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
           ),
           if (canTap) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Icon(Icons.chevron_right_rounded, color: AppTheme.textSecondary, size: 18),
           ],
         ]),
@@ -134,6 +157,19 @@ class _AudCheckInHistoryScreenState extends State<AudCheckInHistoryScreen> {
     return AppTheme.primary;
   }
 
+  String _statusLabel(String status) {
+    final s = status.toLowerCase();
+    if (s.contains('complete') || s == 'submitted') return 'Done';
+    if (s.contains('draft')) return 'Draft';
+    if (s.contains('miss')) return 'Missed';
+    if (s.contains('overdue')) return 'Overdue';
+    if (s == 'pending') return 'Pending';
+    return status
+        .split('_')
+        .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+        .join(' ');
+  }
+
   IconData _statusIcon(String status) {
     final s = status.toLowerCase();
     if (s.contains('complete') || s.contains('submitted')) return Icons.check_circle_rounded;
@@ -142,11 +178,11 @@ class _AudCheckInHistoryScreenState extends State<AudCheckInHistoryScreen> {
     return Icons.radio_button_unchecked_rounded;
   }
 
-  String _formatDate(String iso) {
+  String _formatShortDate(String iso) {
     try {
       final dt = DateTime.parse(iso);
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return '${months[dt.month - 1]} ${dt.day}';
+      return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
     } catch (_) {
       return iso;
     }

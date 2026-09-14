@@ -105,7 +105,16 @@ GoRouter createRouter(BuildContext context) {
           ]),
           // Tab 4 — Settings
           StatefulShellBranch(routes: [
-            GoRoute(path: '/patient/settings', builder: (_, _s) => const SettingsScreen()),
+            GoRoute(
+              path: '/patient/settings',
+              builder: (_, _s) => const SettingsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'profile',
+                  builder: (_, _s) => const AudProfileScreen(),
+                ),
+              ],
+            ),
           ]),
         ],
       ),
