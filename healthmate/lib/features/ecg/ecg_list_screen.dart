@@ -25,7 +25,7 @@ class ECGListScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemCount: records.length,
-              itemBuilder: (_, i) => _ECGCard(record: records[i], onTap: () => context.go('/patient/health/ecg/${records[i].id}')),
+              itemBuilder: (_, i) => _ECGCard(record: records[i], onTap: () => context.go('/patient/sensors/ecg/${records[i].id}')),
             ),
     );
   }

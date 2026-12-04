@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <WiFi.h>
-
+//change
 // Fail a stuck local TCP write promptly so the dedicated network task
 // can tear down a half-open socket and reconnect instead of blocking for
 // the library default 5 seconds.
@@ -26,6 +26,9 @@
 constexpr uint16_t WS_PORT = 8080;
 const char *WS_PATH = "/ws/objective/device";
 const char *FIRMWARE_VERSION = "5.3";
+
+// Multi-network Wi-Fi, setup portal and laptop discovery (see header).
+#include "wifi_provisioning.h"
 
 // ============================================================
 //                         HARDWARE
@@ -1435,6 +1438,44 @@ void networkTask(void *parameter) {
 
   int64_t lastWiFiReconnectAttempt = 0;
 
+  // Roaming: after Wi-Fi has been down this long, rescan for any known
+  // network (the laptop may have moved to a different Wi-Fi).
+  constexpr int64_t WIFI_ROAM_AFTER_US = 30000000LL;
+  int64_t wifiDownSince = 0;
+  int64_t lastRoamAttempt = 0;
+
+  // Laptop re-discovery: if the WebSocket cannot connect for this long,
+  // look the laptop up again (its IP may have changed).
+  constexpr int64_t WS_REDISCOVER_AFTER_US = 20000000LL;
+  int64_t wsDownSince = 0;
+  int64_t lastRediscover = 0;
+  char activeHost[64] = "";
+
+  auto startWebSocket = [&](const char *host) {
+    netprov::copyString(activeHost, sizeof(activeHost), host);
+
+    Serial.print("WebSocket target: ws://");
+    Serial.print(activeHost);
+    Serial.print(":");
+    Serial.print(WS_PORT);
+    Serial.println(WS_PATH);
+
+    webSocket.begin(
+        activeHost,
+        WS_PORT,
+        WS_PATH);
+
+    webSocket.setReconnectInterval(2000);
+
+    // Keep the protocol-level heartbeat too. The application ACK watchdog
+    // below is stricter: it proves that complete sensor packets are
+    // actually reaching the backend process and replies are returning.
+    webSocket.enableHeartbeat(
+        5000,
+        1500,
+        2);
+  };
+
   while (true) {
     bool wifiUp =
         (WiFi.status() == WL_CONNECTED);
@@ -1459,7 +1500,18 @@ void networkTask(void *parameter) {
 
       int64_t now = esp_timer_get_time();
 
-      if (now - lastWiFiReconnectAttempt >= 5000000LL) {
+      if (wifiDownSince == 0) {
+        wifiDownSince = now;
+      }
+
+      if (now - wifiDownSince >= WIFI_ROAM_AFTER_US &&
+          now - lastRoamAttempt >= WIFI_ROAM_AFTER_US) {
+        // Blocking scan + connect; only the network task touches Wi-Fi and
+        // sensor acquisition keeps running on the other core.
+        netprov::tryKnownNetworks();
+        lastRoamAttempt = esp_timer_get_time();
+        lastWiFiReconnectAttempt = lastRoamAttempt;
+      } else if (now - lastWiFiReconnectAttempt >= 5000000LL) {
         WiFi.reconnect();
         lastWiFiReconnectAttempt = now;
       }
@@ -1468,23 +1520,14 @@ void networkTask(void *parameter) {
       continue;
     }
 
+    wifiDownSince = 0;
+
     if (!wsStartedForCurrentWiFi) {
-      webSocket.begin(
-          WS_HOST,
-          WS_PORT,
-          WS_PATH);
-
-      webSocket.setReconnectInterval(2000);
-
-      // Keep the protocol-level heartbeat too. The application ACK watchdog
-      // below is stricter: it proves that complete sensor packets are
-      // actually reaching the backend process and replies are returning.
-      webSocket.enableHeartbeat(
-          5000,
-          1500,
-          2);
+      startWebSocket(netprov::resolveBackendHost(WS_PORT));
 
       wsStartedForCurrentWiFi = true;
+      wsDownSince = 0;
+      lastRediscover = esp_timer_get_time();
     }
 
     // This must run continuously for connection management and inbound ACKs.
@@ -1510,9 +1553,31 @@ void networkTask(void *parameter) {
 
     if (!connected) {
       discardNetworkQueue();
+
+      int64_t now = esp_timer_get_time();
+
+      if (wsDownSince == 0) {
+        wsDownSince = now;
+      }
+
+      if (now - wsDownSince >= WS_REDISCOVER_AFTER_US &&
+          now - lastRediscover >= WS_REDISCOVER_AFTER_US) {
+        const char *host = netprov::resolveBackendHost(WS_PORT);
+        lastRediscover = esp_timer_get_time();
+
+        // Only restart the client when the laptop is somewhere else;
+        // otherwise the library's own 2 s reconnect keeps running.
+        if (strcmp(host, activeHost) != 0) {
+          webSocket.disconnect();
+          startWebSocket(host);
+        }
+      }
+
       vTaskDelay(pdMS_TO_TICKS(5));
       continue;
     }
+
+    wsDownSince = 0;
 
     if (helloNeeded) {
       bool helloSent = sendHello();
@@ -1765,18 +1830,20 @@ void setup() {
   // live queue and threaten the ACK watchdog.
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  // Tries the secrets.h network first, then saved networks, then opens the
+  // "HealthMate-Setup" portal if none connects (or BOOT is held).
+  netprov::connectAtBoot();
 
   webSocket.onEvent(webSocketEvent);
 
-  Serial.print("Wi-Fi connecting to: ");
-  Serial.println(WIFI_SSID);
+  Serial.print("Wi-Fi network: ");
+  Serial.println(WiFi.status() == WL_CONNECTED ? WiFi.SSID() : String("(not connected yet)"));
 
-  Serial.print("WebSocket target: ws://");
-  Serial.print(WS_HOST);
-  Serial.print(":");
+  Serial.print("WebSocket target: ws://<laptop>:");
   Serial.print(WS_PORT);
-  Serial.println(WS_PATH);
+  Serial.print(WS_PATH);
+  Serial.println(" (laptop resolved when connecting)");
 
   // --------------------------------------------------------
   // Acquisition tasks

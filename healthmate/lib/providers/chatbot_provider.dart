@@ -21,6 +21,9 @@ class ChatbotProvider extends ChangeNotifier {
   }
 
   Future<void> sendMessage(String text) async {
+    // One request at a time: a second send while the bot is replying would
+    // race the first on the same conversation thread.
+    if (_isTyping) return;
     _addUserMessage(text);
     _isTyping = true;
     notifyListeners();

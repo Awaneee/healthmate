@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/objective_session.dart';
 import '../models/objective_status.dart';
+import '../models/objective_analysis.dart';
 import '../models/objective_packet.dart';
 import '../repositories/objective_repository.dart';
 import '../core/constants/app_constants.dart';
@@ -27,9 +28,18 @@ class ObjectiveProvider extends ChangeNotifier {
   ObjectiveProvider(this._repo) {
     _repo.packets.listen(_onPacket);
     _repo.errors.listen(_onError);
+    _repo.analysisUpdates.listen((w) {
+      latestAnalysis = w;
+      notifyListeners();
+    });
   }
 
+  ObjectiveRepository get repository => _repo;
+
   ObjectiveStatus? status;
+
+  /// Most recent 10 s feature-extraction result pushed over the live socket.
+  AnalysisWindowResult? latestAnalysis;
   ObjectiveSession? activeSession;
   List<ObjectiveSession> sessionHistory = [];
 
@@ -148,6 +158,7 @@ class ObjectiveProvider extends ChangeNotifier {
   }
 
   void _resetBuffers() {
+    latestAnalysis = null;
     ecgPoints.clear();
     ppgRedPoints.clear();
     ppgIrPoints.clear();

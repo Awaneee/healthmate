@@ -58,6 +58,7 @@ class AudProvider extends ChangeNotifier {
   Future<void> signOut() async {
     await _client.signOut();
     session = null;
+    auditCScore = null;
     homeData = null;
     checkInHistory = [];
     monitoringData = null;
@@ -72,6 +73,37 @@ class AudProvider extends ChangeNotifier {
     clinicianEngagement = [];
     clinicianSafetyCases = [];
     notifyListeners();
+  }
+
+  /// True when the patient has finished the AUDIT-C onboarding form.
+  /// Treats an unreachable backend as "complete" so the user isn't trapped.
+  Future<bool> isOnboardingComplete() async {
+    final data = await _client.get('/api/v1/patient/onboarding');
+    if (data == null) return true;
+    _readAuditCScore(data);
+    return data['completionStatus'] == 'COMPLETE';
+  }
+
+  /// AUDIT-C baseline (0–12) summed from the onboarding answers.
+  int? auditCScore;
+
+  Future<void> loadAuditCScore() async {
+    final data = await _client.get('/api/v1/patient/onboarding');
+    if (data == null) return;
+    _readAuditCScore(data);
+    notifyListeners();
+  }
+
+  void _readAuditCScore(Map<String, dynamic> onboarding) {
+    final auditC = (onboarding['draft'] as Map<String, dynamic>?)?['auditC'] as Map<String, dynamic>?;
+    if (auditC == null) return;
+    var total = 0;
+    for (final key in const ['frequency', 'quantity', 'heavy']) {
+      final field = auditC[key];
+      if (field is! Map || field['state'] != 'ANSWERED') return;
+      total += (field['value'] as num).toInt();
+    }
+    auditCScore = total;
   }
 
   Future<void> selfProvision() async {

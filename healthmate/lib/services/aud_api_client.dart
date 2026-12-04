@@ -1,11 +1,11 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/constants/app_constants.dart';
 import '../models/aud_models.dart';
 
-// Android emulator: http://10.0.2.2:3000
-// Windows desktop / web / physical device on same network: http://localhost:3000
-const String _audBase = 'http://localhost:3000';
+String get _audBase => audBaseUrl;
 const String _cookieKey = 'aud_session_token';
 const String _cookieName = 'better-auth.session_token';
 
@@ -36,8 +36,14 @@ class AudApiClient {
     final h = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      'Origin': _audBase,
     };
+    // Browsers own the Origin and Cookie headers; on web the session cookie
+    // is sent automatically because the gateway serves everything same-origin.
+    if (kIsWeb) {
+      if (extra != null) h.addAll(extra);
+      return h;
+    }
+    h['Origin'] = _audBase;
     if (_sessionToken != null && _sessionToken!.isNotEmpty) {
       h['Cookie'] = '$_cookieName=$_sessionToken';
     }
@@ -123,6 +129,7 @@ class AudApiClient {
       await http.post(
         Uri.parse('$_audBase/api/auth/sign-out'),
         headers: _headers(),
+        body: '{}',
       );
     } catch (_) {}
     await _clearToken();

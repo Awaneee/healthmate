@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/aud_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -25,21 +26,30 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
     _controller.forward();
-    Future.delayed(const Duration(milliseconds: 2400), _navigate);
+    _navigate();
   }
 
-  void _navigate() {
-    if (!mounted) return;
+  Future<void> _navigate() async {
     final auth = context.read<AuthProvider>();
-    if (auth.isLoggedIn) {
-      if (auth.isClinician || auth.isAdmin || auth.isDoctor) {
-        context.go('/aud/clinician');
-      } else {
-        context.go('/patient/home');
-      }
-    } else {
+    final aud = context.read<AudProvider>();
+    final results = await Future.wait([
+      auth.restoreSession(),
+      Future.delayed(const Duration(milliseconds: 1400)),
+    ]);
+    if (!mounted) return;
+    if (results.first != true) {
       context.go('/login');
+      return;
     }
+    await aud.loadSessionFromClient();
+    if (!mounted) return;
+    if (auth.isClinician || auth.isAdmin || auth.isDoctor) {
+      context.go('/aud/clinician');
+      return;
+    }
+    final onboarded = await aud.isOnboardingComplete();
+    if (!mounted) return;
+    context.go(onboarded ? '/patient/home' : '/onboarding');
   }
 
   @override
@@ -56,7 +66,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0D47A1), Color(0xFF1A73E8), Color(0xFF00897B)],
+            colors: [Color(0xFF3730A3), Color(0xFF4F46E5), Color(0xFF0D9488)],
           ),
         ),
         child: SafeArea(

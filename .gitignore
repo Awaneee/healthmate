@@ -32,3 +32,12 @@ healthmate/**/*.iml
 
 # macOS
 .DS_Store
+
+# Local database dumps (never commit patient/session data)
+db-backups/
+
+# Separately cloned objective-monitoring backend (its own repository)
+backend-analysis/
+
+# Generated screenshots / test output
+healthmate/screenshots/

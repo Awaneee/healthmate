@@ -142,3 +142,87 @@ class TempSample {
 
   double get celsius => raw * 0.0078125;
 }
+
+/// Summary of a persisted session's replay timeline
+/// (`GET /api/objective/sessions/:id/replay`).
+class ReplayManifest {
+  final double durationMs;
+  final int packetCount;
+  final int ingestionGapEvents;
+  final int ingestionMissingPackets;
+  final int historyGapEvents;
+  final int historyMissingPackets;
+  final int bootCount;
+  final int epochCount;
+  final int? firstReceivedAtMs;
+  final List<double> gapReplayMs;
+
+  const ReplayManifest({
+    required this.durationMs,
+    required this.packetCount,
+    required this.ingestionGapEvents,
+    required this.ingestionMissingPackets,
+    required this.historyGapEvents,
+    required this.historyMissingPackets,
+    required this.bootCount,
+    required this.epochCount,
+    required this.firstReceivedAtMs,
+    required this.gapReplayMs,
+  });
+
+  factory ReplayManifest.fromJson(Map<String, dynamic> j) {
+    int i(String k) => (j[k] as num?)?.toInt() ?? 0;
+    return ReplayManifest(
+      durationMs: (j['duration_ms'] as num?)?.toDouble() ?? 0,
+      packetCount: i('packet_count'),
+      ingestionGapEvents: i('ingestion_gap_events'),
+      ingestionMissingPackets: i('ingestion_missing_packets'),
+      historyGapEvents: i('history_gap_events'),
+      historyMissingPackets: i('history_missing_packets'),
+      bootCount: i('boot_count'),
+      epochCount: i('epoch_count'),
+      firstReceivedAtMs: (j['first_received_at_ms'] as num?)?.toInt(),
+      gapReplayMs: (j['gaps'] as List<dynamic>? ?? [])
+          .map((g) => ((g as Map<String, dynamic>)['replay_ms'] as num).toDouble())
+          .toList(),
+    );
+  }
+}
+
+/// A stored packet positioned on the replay timeline
+/// (`GET /api/objective/sessions/:id/replay/packets`).
+class ReplayPacket {
+  final String bootId;
+  final String epochId;
+  final int seq;
+  final String sequenceStatus;
+  final int gapBefore;
+  final int historyGapBefore;
+  final double replayT0Ms;
+  final RawSensorPacket raw;
+
+  const ReplayPacket({
+    required this.bootId,
+    required this.epochId,
+    required this.seq,
+    required this.sequenceStatus,
+    required this.gapBefore,
+    required this.historyGapBefore,
+    required this.replayT0Ms,
+    required this.raw,
+  });
+
+  /// Known-missing data (dropped in transit or in storage) precedes this packet.
+  bool get hasGap => sequenceStatus == 'gap' || gapBefore > 0 || historyGapBefore > 0;
+
+  factory ReplayPacket.fromJson(Map<String, dynamic> j) => ReplayPacket(
+        bootId: j['boot_id'] as String? ?? '',
+        epochId: j['epoch_id'] as String? ?? '',
+        seq: (j['seq'] as num?)?.toInt() ?? 0,
+        sequenceStatus: j['sequence_status'] as String? ?? 'normal',
+        gapBefore: (j['gap_before'] as num?)?.toInt() ?? 0,
+        historyGapBefore: (j['history_gap_before'] as num?)?.toInt() ?? 0,
+        replayT0Ms: (j['replay_t0_ms'] as num?)?.toDouble() ?? 0,
+        raw: RawSensorPacket.fromJson(j['raw_packet'] as Map<String, dynamic>? ?? {}),
+      );
+}

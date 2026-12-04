@@ -15,19 +15,25 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final _textCtrl = TextEditingController();
+  final _inputFocus = FocusNode();
   final _scrollCtrl = ScrollController();
 
   @override
   void dispose() {
     _textCtrl.dispose();
+    _inputFocus.dispose();
     _scrollCtrl.dispose();
     super.dispose();
   }
 
   void _send(String text) {
     if (text.trim().isEmpty) return;
+    // Keep the draft while a reply is pending instead of silently dropping it.
+    if (context.read<ChatbotProvider>().isTyping) return;
     _textCtrl.clear();
     context.read<ChatbotProvider>().sendMessage(text.trim());
+    // Keep the cursor in the message box so the person can keep typing.
+    _inputFocus.requestFocus();
     _scrollToBottom();
   }
 
@@ -85,7 +91,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   color: p.isUsingMock ? Colors.orange : Colors.green,
                 ),
                 label: Text(
-                  p.isUsingMock ? 'Mock AI' : 'AI Connected',
+                  p.isUsingMock ? 'Offline mode' : 'AI connected',
                   style: const TextStyle(fontSize: 11),
                 ),
                 backgroundColor: p.isUsingMock
@@ -125,6 +131,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           ),
           _InputBar(
             controller: _textCtrl,
+            focusNode: _inputFocus,
             onSend: _send,
             isTyping: provider.isTyping,
           ),
@@ -333,6 +340,14 @@ class _CheckInStatusBadge extends StatelessWidget {
 class _TypingBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      label: 'HealthMate is typing',
+      liveRegion: true,
+      child: _buildBubble(context),
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
@@ -406,11 +421,13 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
 
 class _InputBar extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode focusNode;
   final ValueChanged<String> onSend;
   final bool isTyping;
 
   const _InputBar(
       {required this.controller,
+      required this.focusNode,
       required this.onSend,
       required this.isTyping});
 
@@ -430,6 +447,7 @@ class _InputBar extends StatelessWidget {
         Expanded(
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             maxLines: 3,
             minLines: 1,
             textInputAction: TextInputAction.send,
@@ -453,6 +471,7 @@ class _InputBar extends StatelessWidget {
         AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           child: IconButton(
+            tooltip: 'Send',
             onPressed:
                 isTyping ? null : () => onSend(controller.text),
             icon: const Icon(Icons.send_rounded),

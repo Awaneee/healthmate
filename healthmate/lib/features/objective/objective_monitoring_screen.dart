@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/objective_provider.dart';
 import '../../models/objective_session.dart';
 import '../../shared/widgets/app_card.dart';
+import 'analysis_widgets.dart';
 
 class ObjectiveMonitoringScreen extends StatefulWidget {
   const ObjectiveMonitoringScreen({super.key});
@@ -17,20 +19,27 @@ class ObjectiveMonitoringScreen extends StatefulWidget {
 class _ObjectiveMonitoringScreenState extends State<ObjectiveMonitoringScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabs;
+  // Held so dispose() doesn't look up an ancestor while unmounting.
+  late final ObjectiveProvider _objective;
 
   @override
   void initState() {
     super.initState();
     _tabs = TabController(length: 3, vsync: this);
+    _objective = context.read<ObjectiveProvider>();
+    // Refresh recorded sessions whenever the History tab is opened.
+    _tabs.addListener(() {
+      if (!_tabs.indexIsChanging && _tabs.index == 2) _objective.loadSessionHistory();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ObjectiveProvider>().startMonitoring();
+      _objective.startMonitoring();
     });
   }
 
   @override
   void dispose() {
     _tabs.dispose();
-    context.read<ObjectiveProvider>().stopMonitoring();
+    _objective.stopMonitoring();
     super.dispose();
   }
 
@@ -39,7 +48,9 @@ class _ObjectiveMonitoringScreenState extends State<ObjectiveMonitoringScreen>
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Objective Monitoring'),
+        title: const Text('Wearable Device'),
+        // Back button appears only when pushed (fixture-mode Monitor), not as a tab.
+        automaticallyImplyLeading: true,
         bottom: TabBar(
           controller: _tabs,
           tabs: const [
@@ -89,42 +100,47 @@ class _LiveTab extends StatelessWidget {
 
               if (isLive) ...[
                 const SizedBox(height: 8),
-                _SignalChart(
+                WindowAnalysisCard(
+                  window: prov.latestAnalysis,
+                  rangeLabel: prov.latestAnalysis == null ? 'first result after 10 s' : 'latest 10 s',
+                ),
+                const SizedBox(height: 12),
+                SignalChart(
                   title: 'ECG (raw ADC)',
                   color: const Color(0xFFE53935),
                   points: prov.ecgPoints,
                   unit: 'counts',
                 ),
                 const SizedBox(height: 12),
-                _SignalChart(
+                SignalChart(
                   title: 'PPG — Red',
                   color: const Color(0xFFFF7043),
                   points: prov.ppgRedPoints,
                   unit: 'counts',
                 ),
                 const SizedBox(height: 12),
-                _SignalChart(
+                SignalChart(
                   title: 'PPG — IR',
                   color: const Color(0xFF8E24AA),
                   points: prov.ppgIrPoints,
                   unit: 'counts',
                 ),
                 const SizedBox(height: 12),
-                _SignalChart(
+                SignalChart(
                   title: 'GSR (raw)',
                   color: const Color(0xFF00897B),
                   points: prov.gsrPoints,
                   unit: 'counts',
                 ),
                 const SizedBox(height: 12),
-                _SignalChart(
+                SignalChart(
                   title: 'IMU Magnitude',
                   color: const Color(0xFF1E88E5),
                   points: prov.imuPoints,
                   unit: 'g',
                 ),
                 const SizedBox(height: 12),
-                _SignalChart(
+                SignalChart(
                   title: 'Temperature',
                   color: const Color(0xFFFFA000),
                   points: prov.tempPoints,
@@ -257,17 +273,26 @@ class _SessionControlCard extends StatelessWidget {
   }
 }
 
-class _SignalChart extends StatelessWidget {
+class SignalChart extends StatelessWidget {
   final String title;
   final Color color;
   final List<SignalPoint> points;
   final String unit;
+  final String emptyLabel;
 
-  const _SignalChart({
+  /// Optional minimum y-axis span (same unit as the data) so small-range
+  /// signals such as IMU magnitude or temperature are readable. When null the
+  /// original padding is used.
+  final double? minSpan;
+
+  const SignalChart({
+    super.key,
     required this.title,
     required this.color,
     required this.points,
     required this.unit,
+    this.emptyLabel = 'Waiting for data…',
+    this.minSpan,
   });
 
   @override
@@ -296,9 +321,9 @@ class _SignalChart extends StatelessWidget {
           SizedBox(
             height: 80,
             child: points.length < 2
-                ? const Center(
-                    child: Text('Waiting for data…',
-                        style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)))
+                ? Center(
+                    child: Text(emptyLabel,
+                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)))
                 : _buildChart(),
           ),
         ],
@@ -323,9 +348,18 @@ class _SignalChart extends StatelessWidget {
     final minT = points.first.tMs;
     final maxT = points.last.tMs;
     final vals = points.map((p) => p.value).toList();
-    final minY = vals.reduce((a, b) => a < b ? a : b);
-    final maxY = vals.reduce((a, b) => a > b ? a : b);
-    final padY = (maxY - minY) * 0.1 + 1;
+    var minY = vals.reduce((a, b) => a < b ? a : b);
+    var maxY = vals.reduce((a, b) => a > b ? a : b);
+    var padY = (maxY - minY) * 0.1 + 1;
+    final span = minSpan;
+    if (span != null) {
+      if (maxY - minY < span) {
+        final mid = (maxY + minY) / 2;
+        minY = mid - span / 2;
+        maxY = mid + span / 2;
+      }
+      padY = (maxY - minY) * 0.1;
+    }
 
     final barData = segments.map((seg) {
       final spots = seg
@@ -355,7 +389,9 @@ class _SignalChart extends StatelessWidget {
       borderData: FlBorderData(show: false),
       lineBarsData: barData,
       lineTouchData: const LineTouchData(enabled: false),
-    ));
+    ),
+    // Streaming data: no tween between frames (it smears fast waveforms).
+    duration: Duration.zero);
   }
 }
 
@@ -540,6 +576,7 @@ class _SessionTile extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(14),
+      onTap: () => context.push('/objective/replay/${Uri.encodeComponent(session.sessionId)}'),
       child: Row(children: [
         Container(
           width: 8,
@@ -569,6 +606,8 @@ class _SessionTile extends StatelessWidget {
           session.status,
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: statusColor),
         ),
+        const SizedBox(width: 6),
+        const Icon(Icons.play_circle_outline_rounded, color: AppTheme.primary, size: 22),
       ]),
     );
   }

@@ -276,18 +276,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildHeader() {
+    final answered = [_freq, _qty, _heavy].where((v) => v != null).length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 16, 24, 0),
-      child: Row(children: [
-        IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go('/login'),
-        ),
-        const SizedBox(width: 4),
-        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Alcohol Use Screening', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
-          Text('AUDIT-C · 3 questions · ~1 minute', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+      padding: const EdgeInsets.fromLTRB(8, 16, 24, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => context.go('/login'),
+          ),
+          const SizedBox(width: 4),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Alcohol Use Screening', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+              Text('AUDIT-C · 3 questions · ~1 minute', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+            ]),
+          ),
+          Text('$answered / 3', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.primary)),
         ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 0, 0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: answered / 3,
+              minHeight: 6,
+              backgroundColor: AppTheme.divider,
+              color: AppTheme.primary,
+            ),
+          ),
+        ),
       ]),
     );
   }

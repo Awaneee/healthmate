@@ -21,6 +21,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AudProvider>().loadHome();
       context.read<AudProvider>().loadProfile();
+      context.read<AudProvider>().loadAuditCScore();
     });
   }
 
@@ -58,7 +59,6 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
       case 'OPEN':
       case 'LATE':
       case 'HISTORICAL':
-      case 'UPCOMING':
         final assessment = result['assessment'] as Map<String, dynamic>?;
         final assessmentId = assessment?['assessmentId'] as String?;
         if (assessmentId != null) {
@@ -78,12 +78,6 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       body: _buildBody(provider),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/patient/checkins'),
-        backgroundColor: AppTheme.primary,
-        icon: const Icon(Icons.assignment_rounded, color: Colors.white),
-        label: const Text('Check-in History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-      ),
     );
   }
 
@@ -118,32 +112,69 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     return RefreshIndicator(
       onRefresh: () => context.read<AudProvider>().loadHome(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+        padding: EdgeInsets.zero,
         children: [
-          _buildGreeting(data.patientName),
-          const SizedBox(height: 20),
-          _buildCheckInCard(data),
-          const SizedBox(height: 16),
-          _buildEngagementCard(data),
-          const SizedBox(height: 16),
-          _buildAuditCCard(provider),
-          const SizedBox(height: 16),
-          _buildQuickLinks(),
+          _buildHero(data.patientName, provider),
+          Transform.translate(
+            offset: const Offset(0, -34),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _buildCheckInCard(data),
+                const SizedBox(height: 22),
+                _buildQuickLinks(),
+                const SizedBox(height: 22),
+                _buildEngagementCard(data),
+                const SizedBox(height: 16),
+                _buildAuditCCard(provider),
+              ]),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildGreeting(String name) {
-    final first = name.split(' ').first;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(
-        'Hello, $first',
-        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+  Widget _buildHero(String name, AudProvider provider) {
+    final first = name.trim().isEmpty ? 'there' : name.trim().split(' ').first;
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    final now = DateTime.now();
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    final today = '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]}';
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 28, 24, 62),
+      decoration: const BoxDecoration(
+        gradient: AppTheme.heroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
-      const SizedBox(height: 4),
-      const Text("Here's your recovery overview.", style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
-    ]);
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(today.toUpperCase(),
+                style: TextStyle(fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.75))),
+            const SizedBox(height: 8),
+            Text('$greeting,\n$first',
+                style: const TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+            const SizedBox(height: 8),
+            Text("Here's your recovery overview.",
+                style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.85))),
+          ]),
+        ),
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+          ),
+          child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 24),
+        ),
+      ]),
+    );
   }
 
   Widget _buildCheckInCard(dynamic data) {
@@ -154,9 +185,16 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
     final period = data.checkInPeriod;
 
     final isSetup = actionKind == 'SETUP';
-    final canCheckIn = actionKind == 'CHECK_IN' || actionKind == 'LATE_CHECK_IN' ||
-        actionKind == 'START_CHECK_IN' || actionKind == 'CONTINUE_CHECK_IN' ||
+    final isSubmitted = actionKind == 'VIEW_SUBMISSION';
+    final canCheckIn = actionKind == 'START_CHECK_IN' || actionKind == 'CONTINUE_CHECK_IN' ||
         actionKind == 'UPCOMING_CHECK_IN';
+    final (Color accent, IconData headIcon, IconData buttonIcon, VoidCallback? onAction) = switch (actionKind) {
+      'SETUP' => (AppTheme.primary, Icons.assignment_rounded, Icons.arrow_forward_rounded, () => context.go('/onboarding')),
+      'VIEW_SUBMISSION' => (AppTheme.success, Icons.task_alt_rounded, Icons.history_rounded, () => context.push('/patient/checkins')),
+      'SAFETY' => (AppTheme.error, Icons.shield_rounded, Icons.shield_rounded, () => context.push('/aud/patient/safety')),
+      'RE_ENABLE_MONITORING' => (AppTheme.warning, Icons.pause_circle_rounded, Icons.play_arrow_rounded, () => context.push('/aud/patient/monitoring')),
+      _ => (AppTheme.primary, Icons.fact_check_rounded, Icons.play_arrow_rounded, canCheckIn ? _startCheckIn : null),
+    };
 
     return AppCard(
       padding: const EdgeInsets.all(20),
@@ -165,19 +203,15 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: (canCheckIn ? AppTheme.success : isSetup ? AppTheme.primary : AppTheme.warning).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: accent.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              isSetup ? Icons.settings_rounded : canCheckIn ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
-              color: canCheckIn ? AppTheme.success : isSetup ? AppTheme.primary : AppTheme.warning,
-              size: 20,
-            ),
+            child: Icon(headIcon, color: accent, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(child: Text(
-            isSetup ? 'Setup Required' : 'Weekly Check-in',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+            isSetup ? 'Setup required' : 'Weekly check-in',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
           )),
           if (status != null)
             Container(
@@ -186,7 +220,7 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
                 color: _statusColor(status).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _statusColor(status))),
+              child: Text(_titleCase(status), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _statusColor(status))),
             ),
         ]),
         if (actionSupporting != null) ...[
@@ -208,14 +242,16 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: _startingCheckIn ? null : (canCheckIn ? _startCheckIn : null),
-            style: canCheckIn ? null : ElevatedButton.styleFrom(
-              backgroundColor: isSetup ? AppTheme.primary : Colors.grey.shade400,
-              foregroundColor: Colors.white,
-            ),
+            onPressed: _startingCheckIn ? null : onAction,
+            style: isSubmitted
+                ? ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.success.withValues(alpha: 0.12),
+                    foregroundColor: AppTheme.success,
+                  )
+                : null,
             icon: _startingCheckIn
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : Icon(isSetup ? Icons.settings_rounded : Icons.play_arrow_rounded),
+                : Icon(buttonIcon),
             label: Text(_startingCheckIn ? 'Starting...' : actionLabel.isNotEmpty ? actionLabel : 'Start Check-in'),
           ),
         ),
@@ -224,45 +260,44 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
   }
 
   Widget _buildEngagementCard(dynamic data) {
-    final state = data.engagementState as String;
+    final state = (data.engagementState as String).toUpperCase();
     final overdue = data.overdueDays as int?;
-    final isDisengaged = state.toLowerCase().contains('disengage');
+    final (label, color, icon, hint) = switch (state) {
+      'ENGAGED' => ('On track', AppTheme.success, Icons.thumb_up_rounded, 'You are keeping up with your check-ins.'),
+      'OVERDUE' => ('Check-in overdue', AppTheme.warning, Icons.schedule_rounded, 'Complete your weekly check-in to get back on track.'),
+      'PAUSED' => ('Paused', AppTheme.textSecondary, Icons.pause_circle_rounded, 'Check-in timing is paused for now.'),
+      _ when state.contains('DISENGAGE') => ('Needs attention', AppTheme.error, Icons.warning_amber_rounded, 'Your care team may reach out to reconnect.'),
+      _ => (_titleCase(state), AppTheme.primary, Icons.info_outline_rounded, null),
+    };
     return AppCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       child: Row(children: [
         Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: (isDisengaged ? AppTheme.error : AppTheme.success).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(
-            isDisengaged ? Icons.warning_amber_rounded : Icons.thumb_up_rounded,
-            color: isDisengaged ? AppTheme.error : AppTheme.success,
-            size: 20,
-          ),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, color: color, size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Engagement', style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+          const Text('Engagement', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
           const SizedBox(height: 2),
-          Text(state, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: isDisengaged ? AppTheme.error : AppTheme.success)),
-          if (overdue != null && overdue > 0) ...[
-            const SizedBox(height: 2),
-            Text('$overdue day${overdue == 1 ? '' : 's'} overdue', style: const TextStyle(fontSize: 12, color: AppTheme.error)),
-          ],
+          Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color)),
+          if (overdue != null && overdue > 0)
+            Text('$overdue day${overdue == 1 ? '' : 's'} past due', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary))
+          else if (hint != null)
+            Text(hint, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
         ])),
       ]),
     );
   }
 
-  Widget _buildAuditCCard(AudProvider provider) {
-    final profile = provider.profileData;
-    if (profile == null) return const SizedBox.shrink();
+  String _titleCase(String s) => s.isEmpty
+      ? s
+      : s.toLowerCase().replaceAll('_', ' ').replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase());
 
-    final rawScore = profile['auditCScore'];
-    if (rawScore == null) return const SizedBox.shrink();
-    final score = (rawScore as num).toInt();
+  Widget _buildAuditCCard(AudProvider provider) {
+    final score = provider.auditCScore;
+    if (score == null) return const SizedBox.shrink();
 
     final (label, color, icon, description) = _auditCRisk(score);
 
@@ -343,14 +378,16 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
 
   Widget _buildQuickLinks() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Quick Access', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+      const Text('Quick access', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: _quickLink(Icons.monitor_heart_outlined, 'Monitoring', AppTheme.secondary, () => context.push('/aud/patient/monitoring'))),
-        const SizedBox(width: 12),
-        Expanded(child: _quickLink(Icons.support_agent_rounded, 'Support', AppTheme.accent, () => context.push('/aud/patient/support'))),
-        const SizedBox(width: 12),
-        Expanded(child: _quickLink(Icons.security_rounded, 'Safety', AppTheme.error, () => context.push('/aud/patient/safety'))),
+        Expanded(child: _quickLink(Icons.sensors_rounded, 'Device', AppTheme.sensorColor, () => context.go('/patient/sensors'))),
+        const SizedBox(width: 10),
+        Expanded(child: _quickLink(Icons.forum_rounded, 'Chat', AppTheme.primary, () => context.go('/patient/chat'))),
+        const SizedBox(width: 10),
+        Expanded(child: _quickLink(Icons.history_rounded, 'History', AppTheme.secondary, () => context.push('/patient/checkins'))),
+        const SizedBox(width: 10),
+        Expanded(child: _quickLink(Icons.shield_rounded, 'Safety', AppTheme.error, () => context.push('/aud/patient/safety'))),
       ]),
     ]);
   }
@@ -358,15 +395,15 @@ class _AudHomeScreenState extends State<AudHomeScreen> {
   Widget _quickLink(IconData icon, String label, Color color, VoidCallback onTap) {
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
           child: Icon(icon, color: color, size: 22),
         ),
         const SizedBox(height: 8),
-        Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
       ]),
     );
   }

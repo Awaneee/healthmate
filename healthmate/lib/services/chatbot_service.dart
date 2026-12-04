@@ -106,7 +106,8 @@ class DadChatbotService implements ChatbotService {
   // The runs/wait response IS the full graph state object.
   // Pull out finalResponse, uiAction, and documents directly.
   ChatMessage _parseGraphState(Map<String, dynamic> state) {
-    final finalContent = state['finalResponse'] as String? ?? '';
+    // Bubbles render plain text, so drop Markdown emphasis markers.
+    final finalContent = (state['finalResponse'] as String? ?? '').replaceAll('**', '');
 
     CheckInRequest? checkInRequest;
     final uiAction = state['uiAction'];
@@ -121,12 +122,24 @@ class DadChatbotService implements ChatbotService {
       return _errorMessage("I'm here for you. Could you tell me a bit more?");
     }
 
+    final quickReplies = (state['quickReplies'] as List<dynamic>?)?.whereType<String>().toList();
+    const emergencyCategories = {'self_harm_or_immediate_danger', 'possible_medical_emergency'};
+    final isEmergency = state['messageType'] == 'emergency' ||
+        emergencyCategories.contains(state['safetyCategory']);
+
     return ChatMessage(
       id: _nextId(),
       content: finalContent,
       sender: MessageSender.bot,
-      type: checkInRequest != null ? MessageType.checkIn : MessageType.text,
+      type: checkInRequest != null
+          ? MessageType.checkIn
+          : isEmergency
+              ? MessageType.emergency
+              : (quickReplies?.isNotEmpty ?? false)
+                  ? MessageType.quickReplies
+                  : MessageType.text,
       timestamp: DateTime.now(),
+      quickReplies: quickReplies,
       checkInRequest: checkInRequest,
       checkInStatus: checkInRequest != null ? CheckInStatus.pending : null,
     );

@@ -32,7 +32,7 @@ class EEGListScreen extends StatelessWidget {
                   icon: Icons.psychology_rounded,
                   color: AppTheme.eegColor,
                   badge: '${provider.eegRecords.length} recordings',
-                  onTap: () => context.go('/patient/health/eeg/${provider.eegRecords.isNotEmpty ? provider.eegRecords.first.id : "eeg001"}'),
+                  onTap: () => context.go('/patient/sensors/eeg/${provider.eegRecords.isNotEmpty ? provider.eegRecords.first.id : "eeg001"}'),
                 ),
                 const SizedBox(height: 12),
                 _CategoryCard(
@@ -41,7 +41,7 @@ class EEGListScreen extends StatelessWidget {
                   icon: Icons.monitor_heart_rounded,
                   color: AppTheme.ecgColor,
                   badge: '${provider.ecgRecords.length} recordings',
-                  onTap: () => context.go('/patient/health/ecg'),
+                  onTap: () => context.go('/patient/sensors/ecg'),
                 ),
                 const SizedBox(height: 12),
                 _CategoryCard(
@@ -50,7 +50,7 @@ class EEGListScreen extends StatelessWidget {
                   icon: Icons.sensors_rounded,
                   color: AppTheme.sensorColor,
                   badge: 'Connected',
-                  onTap: () => context.go('/patient/health/sensors'),
+                  onTap: () => context.go('/patient/sensors'),
                 ),
                 const SizedBox(height: 12),
                 _CategoryCard(
@@ -59,7 +59,7 @@ class EEGListScreen extends StatelessWidget {
                   icon: Icons.hub_rounded,
                   color: AppTheme.eegColor,
                   badge: 'EEG-based',
-                  onTap: () => context.go('/patient/health/connectivity'),
+                  onTap: () => context.go('/patient/sensors/connectivity'),
                 ),
                 const SizedBox(height: 12),
                 _CategoryCard(
@@ -68,7 +68,7 @@ class EEGListScreen extends StatelessWidget {
                   icon: Icons.account_tree_rounded,
                   color: const Color(0xFF7C4DFF),
                   badge: 'AI Analysis',
-                  onTap: () => context.go('/patient/health/graph'),
+                  onTap: () => context.go('/patient/sensors/graph'),
                 ),
                 const SizedBox(height: 12),
                 _CategoryCard(
@@ -77,7 +77,7 @@ class EEGListScreen extends StatelessWidget {
                   icon: Icons.biotech_rounded,
                   color: const Color(0xFF1E88E5),
                   badge: 'Live',
-                  onTap: () => context.go('/patient/health/objective'),
+                  onTap: () => context.go('/patient/sensors/objective'),
                 ),
               ],
             ),

@@ -83,7 +83,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFE8F0FE), Color(0xFFF8FAFB)],
+            colors: [Color(0xFFEEF0FF), Color(0xFFF5F6FA)],
           ),
         ),
         child: SafeArea(

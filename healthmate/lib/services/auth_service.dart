@@ -1,4 +1,5 @@
 import 'aud_api_client.dart';
+import '../models/aud_models.dart';
 
 enum UserRole { patient, doctor, clinician, admin }
 
@@ -33,7 +34,17 @@ class BetterAuthService implements AuthService {
     final session = await _client.signIn(email, password);
     lastLoginError = _client.lastSignInError;
     if (session == null) return null;
+    return _setUserFromSession(session);
+  }
 
+  /// Rehydrates the signed-in user from an existing session cookie/token.
+  Future<AuthUser?> restoreSession() async {
+    final session = await _client.getSession();
+    if (session == null) return null;
+    return _setUserFromSession(session);
+  }
+
+  AuthUser _setUserFromSession(AudSession session) {
     final workspace = session.roles.isNotEmpty ? session.roles.first.workspace : '';
     UserRole role;
     switch (workspace.toUpperCase()) {
@@ -45,13 +56,14 @@ class BetterAuthService implements AuthService {
         role = UserRole.patient;
     }
 
-    _currentUser = AuthUser(
+    final user = AuthUser(
       id: session.user.id,
       email: session.user.email,
       name: session.user.name,
       role: role,
     );
-    return _currentUser;
+    _currentUser = user;
+    return user;
   }
 
   @override

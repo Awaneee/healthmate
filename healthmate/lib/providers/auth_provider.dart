@@ -38,6 +38,14 @@ class AuthProvider extends ChangeNotifier {
     return user != null;
   }
 
+  Future<bool> restoreSession() async {
+    final service = _authService;
+    if (service is! BetterAuthService) return false;
+    final user = await service.restoreSession();
+    notifyListeners();
+    return user != null;
+  }
+
   Future<void> logout() async {
     await _authService.logout();
     notifyListeners();

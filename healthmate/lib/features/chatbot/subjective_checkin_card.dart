@@ -102,7 +102,8 @@ class _SubjectiveCheckInCardState extends State<SubjectiveCheckInCard> {
             ]),
           ),
 
-          if (widget.request.reason.isNotEmpty)
+          // Graph reasons are often internal codes (snake_case); only show prose.
+          if (widget.request.reason.contains(' '))
             Padding(
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
