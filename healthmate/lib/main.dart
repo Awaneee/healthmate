@@ -16,6 +16,9 @@ import 'repositories/mock/mock_patient_repository.dart';
 import 'repositories/mock/mock_sensor_repository.dart';
 import 'repositories/objective_repository.dart';
 import 'providers/objective_provider.dart';
+import 'providers/patient_stream_provider.dart';
+import 'services/patient_stream/patient_stream_source.dart';
+import 'features/patient_monitor/mock_live_tab.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +50,17 @@ class HealthMateApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ObjectiveProvider(ObjectiveRepository()),
         ),
+        // Patient Today/Trends stream. Created lazily (only in fixture mode);
+        // one shared clock and subscription for every screen.
+        ChangeNotifierProvider(
+          create: (_) => PatientStreamProvider(
+            LocalFixtureStreamSource(),
+            initialSpeed: PatientStreamConfig.initialSpeed,
+            initialStartMin: PatientStreamConfig.initialStartMin,
+          ),
+        ),
+        // Simulated two-node live signals for the Monitor → Live demo tab.
+        ChangeNotifierProvider(create: (_) => MockLiveSignalsProvider()),
         Provider<AudApiClient>.value(value: audClient),
         ChangeNotifierProvider(create: (_) => AudProvider(audClient)),
       ],

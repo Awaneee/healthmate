@@ -15,6 +15,8 @@ import '../../features/ecg/ecg_detail_screen.dart';
 import '../../features/chatbot/chatbot_screen.dart';
 import '../../features/objective/objective_monitoring_screen.dart';
 import '../../features/objective/objective_replay_screen.dart';
+import '../../features/patient_monitor/patient_monitor_screen.dart';
+import '../../providers/patient_stream_provider.dart' show PatientStreamConfig;
 import '../../features/doctor_dashboard/doctor_shell.dart';
 import '../../features/doctor_dashboard/doctor_dashboard_screen.dart';
 import '../../features/doctor_dashboard/doctor_patient_detail_screen.dart';
@@ -80,11 +82,14 @@ GoRouter createRouter(BuildContext context) {
               ),
             ],
           ),
-          // Tab 1 — Device (live ESP32 / objective monitoring)
+          // Tab 1 — Device (live ESP32 / objective monitoring), or the patient
+          // Today/Trends monitor fed by the prepared fixture stream.
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/patient/sensors',
-              builder: (_, _s) => const ObjectiveMonitoringScreen(),
+              builder: (_, _s) => PatientStreamConfig.fixtureMode
+                  ? const PatientMonitorScreen()
+                  : const ObjectiveMonitoringScreen(),
               routes: [
                 GoRoute(path: 'eeg', builder: (_, _s) => const EEGListScreen()),
                 GoRoute(path: 'eeg/:id', builder: (_, state) => EEGDetailScreen(recordId: state.pathParameters['id']!)),
@@ -136,6 +141,12 @@ GoRouter createRouter(BuildContext context) {
         parentNavigatorKey: _rootKey,
         path: '/patient/checkin/:assessmentId',
         builder: (_, state) => AudCheckInDetailScreen(assessmentId: state.pathParameters['assessmentId']!),
+      ),
+      // Original hardware screen, reachable from the fixture-mode Monitor tab.
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/patient/device',
+        builder: (_, _s) => const ObjectiveMonitoringScreen(),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

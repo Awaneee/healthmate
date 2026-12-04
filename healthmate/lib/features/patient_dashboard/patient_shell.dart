@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/patient_stream_provider.dart' show PatientStreamConfig;
 
 /// Bottom-navigation shell for the patient app.
 /// Tabs: Home | Device | Chat | Help | Profile. Each tab owns its own app bar.
@@ -29,7 +30,7 @@ class PatientShell extends StatelessWidget {
             NavigationDestination(
               icon: const Icon(Icons.sensors_outlined),
               selectedIcon: const Icon(Icons.sensors_rounded),
-              label: 'Device',
+              label: PatientStreamConfig.fixtureMode ? 'Monitor' : 'Device',
             ),
             const NavigationDestination(
               icon: Icon(Icons.chat_bubble_outline_rounded),
